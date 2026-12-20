@@ -21,8 +21,7 @@ from pathlib import Path
 
 BASE = Path(__file__).resolve().parent
 SCOPES = [
-    "https://www.googleapis.com/auth/youtube.upload",
-    "https://www.googleapis.com/auth/youtube",  # serve per la miniatura
+    "https://www.googleapis.com/auth/youtube.upload",  # caricamento video e miniatura
 ]
 
 
