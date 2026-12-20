@@ -15,7 +15,7 @@
   <!-- Esempio con trascrizione fonetica IPA (massima precisione) -->
   <lexeme>
     <grapheme>ventitré</grapheme>
-    <phoneme>ventitrɛ</phoneme>
+    <phoneme>ventiˈtre</phoneme>
   </lexeme>
 
   <!-- Sigle da telegiornale -->

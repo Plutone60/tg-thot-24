@@ -21,6 +21,9 @@ Valgono per ogni edizione, manuale o automatica.
   va sull'ultima e. `voce.py` converte da solo le cifre in parole (`numeri_in_parole`):
   nel copione si possono lasciare le cifre, la voce le legge gia' accentate.
 
+- Dizionario di pronuncia PLS pubblico (GitHub Pages): `config.json` -> `lessico_url`.
+  `voce.py` lo inserisce nella SSML con `<lexicon uri="..."/>` dentro `<voice>`.
+
 ## Pause (obbligatorio prima di pubblicare)
 
 - Dopo `python voce.py` lanciare `python controlla_pause.py` e leggere l'esito.

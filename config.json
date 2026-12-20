@@ -17,25 +17,70 @@
   "intervallo_min_ore": 2.5,
   "notte_dalle": 1.5,
   "notte_alle": 7.5,
-  "fonti_testo": ["ANSA", "TGcom24", "RaiNews"],
-  "tags": ["TG Thot 24", "Le verità di Thot", "notizie", "attualità", "Italia", "telegiornale"],
+  "fonti_testo": [
+    "ANSA",
+    "TGcom24",
+    "RaiNews"
+  ],
+  "tags": [
+    "TG Thot 24",
+    "Le verità di Thot",
+    "notizie",
+    "attualità",
+    "Italia",
+    "telegiornale"
+  ],
   "llm": {
     "base_url": "https://generativelanguage.googleapis.com/v1beta",
     "model": "gemini-3.8-flash",
-    "models_fallback": ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"],
+    "models_fallback": [
+      "gemini-3.5-flash-lite",
+      "gemini-3.1-flash-lite"
+    ],
     "api_key_env": "GEMINI_API_KEY",
     "api_key_file": "gemini_api_key.txt"
   },
   "feed": [
-    { "nome": "RaiNews", "url": "https://www.rainews.it/rss/tutti" },
-    { "nome": "ANSA Cronaca", "url": "https://www.ansa.it/sito/notizie/cronaca/cronaca_rss.xml" },
-    { "nome": "ANSA Politica", "url": "https://www.ansa.it/sito/notizie/politica/politica_rss.xml" },
-    { "nome": "ANSA Economia", "url": "https://www.ansa.it/sito/notizie/economia/economia_rss.xml" },
-    { "nome": "ANSA Mondo", "url": "https://www.ansa.it/sito/notizie/mondo/mondo_rss.xml" },
-    { "nome": "TGcom24", "url": "https://www.tgcom24.mediaset.it/rss/homepage.xml" },
-    { "nome": "Repubblica", "url": "https://www.repubblica.it/rss/homepage/rss2.0.xml" },
-    { "nome": "Corriere", "url": "https://xml2.corriereobjects.it/rss/homepage.xml" },
-    { "nome": "Il Sole 24 Ore", "url": "https://www.ilsole24ore.com/rss/italia.xml" },
-    { "nome": "BBC World", "url": "https://feeds.bbci.co.uk/news/world/rss.xml" }
-  ]
+    {
+      "nome": "RaiNews",
+      "url": "https://www.rainews.it/rss/tutti"
+    },
+    {
+      "nome": "ANSA Cronaca",
+      "url": "https://www.ansa.it/sito/notizie/cronaca/cronaca_rss.xml"
+    },
+    {
+      "nome": "ANSA Politica",
+      "url": "https://www.ansa.it/sito/notizie/politica/politica_rss.xml"
+    },
+    {
+      "nome": "ANSA Economia",
+      "url": "https://www.ansa.it/sito/notizie/economia/economia_rss.xml"
+    },
+    {
+      "nome": "ANSA Mondo",
+      "url": "https://www.ansa.it/sito/notizie/mondo/mondo_rss.xml"
+    },
+    {
+      "nome": "TGcom24",
+      "url": "https://www.tgcom24.mediaset.it/rss/homepage.xml"
+    },
+    {
+      "nome": "Repubblica",
+      "url": "https://www.repubblica.it/rss/homepage/rss2.0.xml"
+    },
+    {
+      "nome": "Corriere",
+      "url": "https://xml2.corriereobjects.it/rss/homepage.xml"
+    },
+    {
+      "nome": "Il Sole 24 Ore",
+      "url": "https://www.ilsole24ore.com/rss/italia.xml"
+    },
+    {
+      "nome": "BBC World",
+      "url": "https://feeds.bbci.co.uk/news/world/rss.xml"
+    }
+  ],
+  "lessico_url": "https://plutone60.github.io/tg-thot-24/dizionario_italiano.pls"
 }

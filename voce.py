@@ -50,9 +50,12 @@ def credenziali(cfg):
 
 
 def documento_ssml(corpo, cfg):
+    lessico = str(cfg.get("lessico_url", "") or "").strip()
+    riga_lessico = f'<lexicon uri="{escape(lessico, {chr(34): "&quot;"})}"/>' if lessico else ""
     return (
         f'<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="{cfg["lingua"]}">'
         f'<voice name="{cfg["voce"]}">'
+        f'{riga_lessico}'
         f'<lang xml:lang="{cfg["lingua"]}">'
         f'<prosody rate="{cfg.get("velocita", "+0%")}" pitch="{cfg.get("tono", "+0Hz")}">{corpo}</prosody>'
         f'</lang></voice></speak>'
