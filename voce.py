@@ -86,6 +86,87 @@ def normalizza_pronuncia(testo):
     return PAT_ELISIONE.sub(sostituisci, t)
 
 
+# Numeri scritti in lettere, con l'accento corretto (duemilatré, ventitré).
+_UNITA = ["zero", "uno", "due", "tre", "quattro", "cinque", "sei", "sette", "otto", "nove"]
+_DIECI = {
+    10: "dieci", 11: "undici", 12: "dodici", 13: "tredici", 14: "quattordici",
+    15: "quindici", 16: "sedici", 17: "diciassette", 18: "diciotto", 19: "diciannove",
+}
+_DECINE = ["", "", "venti", "trenta", "quaranta", "cinquanta", "sessanta", "settanta", "ottanta", "novanta"]
+NUMERO = re.compile(r"\d{1,9}")
+
+
+def _sotto_100(n):
+    if n < 10:
+        return _UNITA[n]
+    if n < 20:
+        return _DIECI[n]
+    decina, unita = divmod(n, 10)
+    base = _DECINE[decina]
+    if unita == 0:
+        return base
+    if unita in (1, 8):
+        base = base[:-1]
+    return base + _UNITA[unita]
+
+
+def _sotto_1000(n):
+    if n < 100:
+        return _sotto_100(n)
+    centinaia, resto = divmod(n, 100)
+    testa = "cento" if centinaia == 1 else _UNITA[centinaia] + "cento"
+    return testa + (_sotto_100(resto) if resto else "")
+
+
+def _componi_numero(n):
+    if n < 1000:
+        return _sotto_1000(n)
+    if n < 1000000:
+        migliaia, resto = divmod(n, 1000)
+        testa = "mille" if migliaia == 1 else _sotto_1000(migliaia) + "mila"
+        return testa + (_sotto_1000(resto) if resto else "")
+    milioni, resto = divmod(n, 1000000)
+    testa = "un milione" if milioni == 1 else numero_in_parole(milioni) + " milioni"
+    return testa + ((" " + numero_in_parole(resto)) if resto else "")
+
+
+def numero_in_parole(n):
+    """Numero intero in lettere, all'italiana: 2003 -> duemilatré, 23 -> ventitré."""
+    testo = _componi_numero(n)
+    # L'accento va sull'ultima e solo quando il numero finisce con "tre" (duemilatré,
+    # ventitré, centotré). Dentro "ventitremila" invece non si accentua.
+    if n != 3 and testo.endswith("tre"):
+        testo = testo[:-3] + "tré"
+    return testo
+
+
+def numeri_in_parole(testo):
+    """Sostituisce i numeri interi isolati con le parole corrispondenti.
+
+    Non tocca date (20/12), orari (21.50), decimali (2,5), percentuali,
+    codici attaccati a lettere (28enne) o numeri con lo zero iniziale.
+    """
+    def sostituisci(m):
+        s = m.group(0)
+        i, j = m.start(), m.end()
+        prima = testo[i - 1] if i > 0 else ""
+        prima2 = testo[i - 2] if i > 1 else ""
+        dopo = testo[j] if j < len(testo) else ""
+        dopo2 = testo[j + 1] if j + 1 < len(testo) else ""
+        if prima.isalnum() or prima in "/:-":
+            return s
+        if prima in ".," and prima2.isdigit():
+            return s
+        if dopo.isalnum() or dopo in "/:-":
+            return s
+        if dopo in ".," and dopo2.isdigit():
+            return s
+        if len(s) > 1 and s.startswith("0"):
+            return s
+        return numero_in_parole(int(s))
+    return NUMERO.sub(sostituisci, testo)
+
+
 # Parole con accento spesso sbagliato dalla voce: scrittura fonetica IPA.
 PRONUNCE = [
     (r"\b([ld]?)(ipotesi)\b", "ipoˈtɛzi"),
@@ -110,6 +191,7 @@ def testo_ssml(testo):
     """Testo pronto per la voce: elisioni unite, sigla e nomi difficili corretti."""
     t = re.sub(r"\s+", " ", str(testo)).strip().replace("’", "'").replace("‘", "'")
     t = MARCHIO.sub("Ti Gi Tot ventiquattro", t)
+    t = numeri_in_parole(t)
     t = escape(normalizza_pronuncia(t))
     for schema, ipa in PRONUNCE:
         def sost(m, ipa=ipa):

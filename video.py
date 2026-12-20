@@ -113,16 +113,32 @@ def fascia_bassa(draw, w, h, titolo, sottotitolo):
         draw.text((72, y0 + 94), sottotitolo, font=fs, fill=GRIGIO)
 
 
-def ticker(draw, w, h, altre):
+def ticker(draw, w, h, altre=None):
+    """Sfondo della barra notizie in basso. Il testo scorre in overlay (vedi striscia_ticker)."""
     draw.rectangle([0, h - 44, w, h], fill=(6, 14, 32))
-    f = font(FONT_BOLD, 22)
-    draw.rectangle([0, h - 44, 150, h], fill=ROSSO)
-    draw.text((16, h - 34), "TG THOT 24", font=f, fill=BIANCO)
-    f2 = font(FONT_REG, 22)
-    testo = "  •  ".join(altre)
-    while draw.textlength(testo, font=f2) > w - 190 and len(testo) > 20:
-        testo = testo[:-4]
-    draw.text((170, h - 34), testo, font=f2, fill=GRIGIO)
+
+
+def striscia_ticker(altre, uscita):
+    """Immagine trasparente con i titoli in fila, da far scorrere sulla barra in basso."""
+    f = font(FONT_REG, 22)
+    testo = "  •  ".join(altre) + "  •  "
+    misura = ImageDraw.Draw(Image.new("RGBA", (10, 10)))
+    larghezza = int(misura.textlength(testo, font=f)) + 8
+    img = Image.new("RGBA", (larghezza, 44), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.text((0, 9), testo, font=f, fill=GRIGIO + (255,))
+    img.save(uscita)
+    return uscita
+
+
+def badge_ticker(uscita):
+    """Badge rosso fisso TG THOT 24, disegnato sopra il testo che scorre."""
+    img = Image.new("RGBA", (170, 44), (6, 14, 32, 255))
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, 0, 170, 44], fill=ROSSO + (255,))
+    d.text((16, 9), "TG THOT 24", font=font(FONT_BOLD, 22), fill=BIANCO + (255,))
+    img.save(uscita)
+    return uscita
 
 
 def incolla_foto(img, d, w, h, percorso, credito):
@@ -328,12 +344,27 @@ def main():
     slug = re.sub(r"[^A-Za-z0-9]+", "_", servizio["titolo"]).strip("_")[:60]
     uscita = out / f"TG_Thot_24_{oggi.day:02d}{MESI[oggi.month - 1]}{oggi.year}_{slug}.mp4"
 
+    striscia_png = build / "ticker.png"
+    badge_png = build / "badge.png"
+    striscia_ticker(altre, striscia_png)
+    badge_ticker(badge_png)
+    fps = str(cfg.get("fps", 30))
+
     cmd = [
         ffmpeg(), "-y", "-hide_banner", "-loglevel", "error",
         "-f", "concat", "-safe", "0", "-i", str(lista),
         "-i", str(unito),
+        "-i", str(striscia_png),
+        "-i", str(badge_png),
+        "-filter_complex",
+        # fps=30 prima dell'overlay: senza, il concat da' un solo fotogramma per capitolo
+        # e il testo del ticker resterebbe fermo.
+        f"[0:v]fps={fps}[base];"
+        "[base][2:v]overlay=x='main_w-mod(t*120,main_w+overlay_w)':y='main_h-overlay_h':eval=frame[v1];"
+        "[v1][3:v]overlay=x=0:y='main_h-overlay_h':eval=frame[v]",
+        "-map", "[v]", "-map", "1:a",
         "-c:v", cfg.get("codificatore", "libx264"), "-preset", "medium", "-crf", "20",
-        "-pix_fmt", "yuv420p", "-r", str(cfg.get("fps", 30)),
+        "-pix_fmt", "yuv420p", "-r", fps,
         "-c:a", "aac", "-b:a", "192k",
         "-t", f"{sum(durate):.3f}",
         "-movflags", "+faststart",

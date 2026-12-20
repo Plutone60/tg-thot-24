@@ -16,6 +16,10 @@ Valgono per ogni edizione, manuale o automatica.
 - Controllare sempre l'accento delle parole composte e delle sdrucciole (es. micronido:
   accento sulla i di "ni", IPA `mikroˈnido`). Se la voce sbaglia l'accento, correggere in
   `PRONUNCE` prima di pubblicare e verificare con `testo_ssml` che il `<phoneme>` sia presente.
+- I numeri si leggono in lettere, senza la "e" tra migliaia e unità: 2003 = "duemilatré",
+  23 = "ventitré", 33 = "trentatré", 1003 = "milletré". Nei composti con "tre" l'accento
+  va sull'ultima e. `voce.py` converte da solo le cifre in parole (`numeri_in_parole`):
+  nel copione si possono lasciare le cifre, la voce le legge gia' accentate.
 
 ## Pause (obbligatorio prima di pubblicare)
 
