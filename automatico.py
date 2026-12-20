@@ -115,6 +115,7 @@ def ciclo(args):
         "--miniatura", str(miniatura),
         "--tags", ",".join(cfg.get("tags", [])),
     ])
+    esegui("invia_email.py")
     print("\nCiclo finito: edizione pubblicata.")
 
 
