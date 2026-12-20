@@ -121,6 +121,8 @@ def main():
         if stato:
             print(f"Caricamento: {int(stato.progress() * 100)}%")
     vid = risposta["id"]
+    sn = risposta.get("snippet", {})
+    print(f"Canale: {sn.get('channelTitle', '?')} ({sn.get('channelId', '?')})")
     print(f"Pubblicato: https://youtu.be/{vid}")
 
     if args.miniatura and Path(args.miniatura).exists():
