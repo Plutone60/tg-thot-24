@@ -1,10 +1,12 @@
 name: TG Thot 24
 
-# Ogni ora al minuto :30 (ora italiana = :30 UTC, l'ora legale cambia solo l'ora, non i minuti)
-# e avvio manuale dalla scheda Actions.
+# Ogni ora al minuto :30 (ora italiana = :30 UTC: l'ora legale sposta solo l'ora).
+# Secondo orario di riserva al :45: se GitHub ritarda o salta il :30, parte il :45.
+# Se un giro e' gia' andato, l'anti-saturazione fa saltare quello di riserva.
 on:
   schedule:
     - cron: "30 * * * *"
+    - cron: "45 * * * *"
   workflow_dispatch:
 
 concurrency:
