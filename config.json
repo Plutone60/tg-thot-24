@@ -1,0 +1,41 @@
+{
+  "voce": "it-IT-Isabella:DragonHDLatestNeural",
+  "lingua": "it-IT",
+  "regione": "italynorth",
+  "formato_audio": "riff-48khz-16bit-mono-pcm",
+  "velocita": "+0%",
+  "tono": "+0Hz",
+  "pausa_secondi": 0.85,
+  "pausa_frase_secondi": 0.0,
+  "pausa_capitoli_ssml": 1.0,
+  "larghezza": 1920,
+  "altezza": 1080,
+  "fps": 30,
+  "codificatore": "libx264",
+  "durata_iscriviti": 8.0,
+  "foto_attive": true,
+  "intervallo_min_ore": 2.5,
+  "notte_dalle": 1.5,
+  "notte_alle": 7.5,
+  "fonti_testo": ["ANSA", "TGcom24", "RaiNews"],
+  "tags": ["TG Thot 24", "Le verità di Thot", "notizie", "attualità", "Italia", "telegiornale"],
+  "llm": {
+    "base_url": "https://generativelanguage.googleapis.com/v1beta",
+    "model": "gemini-3.8-flash",
+    "models_fallback": ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"],
+    "api_key_env": "GEMINI_API_KEY",
+    "api_key_file": "gemini_api_key.txt"
+  },
+  "feed": [
+    { "nome": "RaiNews", "url": "https://www.rainews.it/rss/tutti" },
+    { "nome": "ANSA Cronaca", "url": "https://www.ansa.it/sito/notizie/cronaca/cronaca_rss.xml" },
+    { "nome": "ANSA Politica", "url": "https://www.ansa.it/sito/notizie/politica/politica_rss.xml" },
+    { "nome": "ANSA Economia", "url": "https://www.ansa.it/sito/notizie/economia/economia_rss.xml" },
+    { "nome": "ANSA Mondo", "url": "https://www.ansa.it/sito/notizie/mondo/mondo_rss.xml" },
+    { "nome": "TGcom24", "url": "https://www.tgcom24.mediaset.it/rss/homepage.xml" },
+    { "nome": "Repubblica", "url": "https://www.repubblica.it/rss/homepage/rss2.0.xml" },
+    { "nome": "Corriere", "url": "https://xml2.corriereobjects.it/rss/homepage.xml" },
+    { "nome": "Il Sole 24 Ore", "url": "https://www.ilsole24ore.com/rss/italia.xml" },
+    { "nome": "BBC World", "url": "https://feeds.bbci.co.uk/news/world/rss.xml" }
+  ]
+}

@@ -1,0 +1,25 @@
+# Segreti: non vanno mai salvati in git
+.env
+.env.*
+*client_secret*
+*secret*.json
+*token*.json
+azure_speech_config.json
+*_speech_config.json
+ark_api_key.txt
+gemini_api_key.txt
+*_key.txt
+*_KEY.txt
+*.key
+AZURE_SPEECH_*.txt
+
+# File prodotti e di lavoro
+audio/
+out/
+build/
+__pycache__/
+*.log
+log.txt
+notizie.json
+servizio.json
+published_history.json

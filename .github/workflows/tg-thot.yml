@@ -1,0 +1,52 @@
+name: TG Thot 24
+
+# Ogni ora al minuto :30 (ora italiana = :30 UTC, l'ora legale cambia solo l'ora, non i minuti)
+# e avvio manuale dalla scheda Actions.
+on:
+  schedule:
+    - cron: "30 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: tg-thot
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  edizione:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Scarica il progetto
+        uses: actions/checkout@v4
+
+      - name: Installa Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Installa le librerie
+        run: pip install -r requirements.txt
+
+      - name: Ciclo completo TG Thot 24
+        env:
+          AZURE_SPEECH_KEY: ${{ secrets.AZURE_SPEECH_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          YOUTUBE_CLIENT_SECRET_JSON: ${{ secrets.YOUTUBE_CLIENT_SECRET_JSON }}
+          YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
+        run: python automatico.py
+
+      - name: Salva lo storico nel repository
+        if: always()
+        run: |
+          git config user.name "TG Thot 24"
+          git config user.email "actions@users.noreply.github.com"
+          if [ -f published_history.json ]; then
+            git add -f published_history.json
+            if ! git diff --cached --quiet; then
+              git commit -m "Storico pubblicazioni"
+              git push
+            fi
+          fi
