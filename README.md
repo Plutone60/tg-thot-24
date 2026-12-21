@@ -19,7 +19,8 @@ poi: `scan_news.py` -> `scrivi_copione.py` -> `voce.py` -> `video.py` -> `pubbli
 
 Per una prova dal sito GitHub senza pubblicare: Actions -> TG Thot 24 -> Run workflow,
 metti `prova` su true. Fa tutto il ciclo (notizie, copione, voce, clip video) ma non carica
-il video su YouTube.
+il video su YouTube. Nel campo `testo` puoi mettere un file di copione scritto a mano
+(per esempio `testo.txt`) al posto del copione AI.
 
 ## Chiavi necessarie
 
