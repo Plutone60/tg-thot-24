@@ -12,7 +12,9 @@ Valgono per ogni edizione, manuale o automatica.
 
 - Le parole difficili si correggono in `voce.py`, elenco `PRONUNCE`, con IPA.
   Esempi gia' presenti: ipotesi, iscrivervi, iscrivetevi, choc/shock, Discord.
-- Quando si aggiunge una parola straniera o difficile, aggiungere la sua voce in `PRONUNCE`.
+- Quando si aggiunge una parola straniera o difficile, aggiungere la sua voce in `PRONUNCE`
+  e anche nel dizionario PLS pubblico (`dizionario_italiano.pls`), con la stessa IPA
+  (minuscola e con l'iniziale maiuscola).
 - Controllare sempre l'accento delle parole composte e delle sdrucciole (es. micronido:
   accento sulla i di "ni", IPA `mikroˈnido`). Se la voce sbaglia l'accento, correggere in
   `PRONUNCE` prima di pubblicare e verificare con `testo_ssml` che il `<phoneme>` sia presente.
