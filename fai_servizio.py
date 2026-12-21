@@ -8,7 +8,9 @@ Uso:
 Formato di testo.txt:
     TITOLO: Garlasco, indagato a Milano il perito De Stefano
     SOTTOTITOLO: La svolta sul DNA 2014
+    FONTI: ANSA / TGcom24 / Sky TG24      (facoltativo)
     # Apertura
+    VIDEO: pioggia, neve                 (facoltativo, per le clip Pixabay)
     Testo del primo capitolo...
     # Il punto sul DNA
     Testo del secondo capitolo...
@@ -30,7 +32,7 @@ CHIUSURA = (
 
 
 def da_testo(percorso):
-    titolo, sottotitolo, luogo, capitoli, corrente = "", "", "", [], None
+    titolo, sottotitolo, luogo, fonti, capitoli, corrente = "", "", "", "", [], None
     for riga in Path(percorso).read_text(encoding="utf-8").splitlines():
         r = riga.strip()
         if r.upper().startswith("TITOLO:"):
@@ -39,11 +41,15 @@ def da_testo(percorso):
             sottotitolo = r.split(":", 1)[1].strip()
         elif r.upper().startswith("LUOGO:"):
             luogo = r.split(":", 1)[1].strip()
+        elif r.upper().startswith("FONTI:"):
+            fonti = r.split(":", 1)[1].strip()
         elif r.startswith("#"):
-            corrente = {"titolo": r.lstrip("#").strip(), "testo": "", "foto": []}
+            corrente = {"titolo": r.lstrip("#").strip(), "testo": "", "foto": [], "video": []}
             capitoli.append(corrente)
         elif r.upper().startswith("FOTO:") and corrente is not None:
             corrente["foto"] = [x.strip() for x in r.split(":", 1)[1].split(",") if x.strip()]
+        elif r.upper().startswith("VIDEO:") and corrente is not None:
+            corrente["video"] = [x.strip() for x in r.split(":", 1)[1].split(",") if x.strip()]
         elif r and corrente is not None:
             corrente["testo"] = (corrente["testo"] + " " + r).strip()
     if not titolo:
@@ -53,6 +59,8 @@ def da_testo(percorso):
     servizio = {"titolo": titolo, "sottotitolo": sottotitolo, "capitoli": capitoli}
     if luogo:
         servizio["luogo"] = luogo
+    if fonti:
+        servizio["fonte"] = fonti
     return servizio
 
 
