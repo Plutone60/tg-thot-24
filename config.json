@@ -83,5 +83,11 @@
       "url": "https://feeds.bbci.co.uk/news/world/rss.xml"
     }
   ],
+  "spunti": [
+    {
+      "nome": "FlashTV",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCFrVZVhU4por60SK6qpvSRg"
+    }
+  ],
   "lessico_url": "https://plutone60.github.io/tg-thot-24/dizionario_italiano.pls"
 }

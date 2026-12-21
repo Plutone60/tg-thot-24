@@ -131,6 +131,32 @@ def main():
     for i, n in enumerate(notizie, 1):
         print(f"{i:2d}. [{n['fonte']}] {n['titolo']}")
 
+    # Spunti: titoli di altri canali usati solo come idea di argomento, mai come fonte.
+    spunti, visti = [], set()
+    for feed in cfg.get("spunti", []):
+        try:
+            dati = feedparser.parse(feed["url"])
+        except Exception as e:
+            print(f"[{feed.get('nome', 'spunti')}] errore: {e}", file=sys.stderr)
+            continue
+        for voce in dati.entries[:15]:
+            titolo = pulisci(voce.get("title", ""))
+            k = chiave(titolo)
+            if not titolo or k in visti:
+                continue
+            visti.add(k)
+            spunti.append({
+                "fonte": feed.get("nome", "spunti"),
+                "titolo": titolo,
+                "link": voce.get("link", ""),
+                "data": voce.get("published", ""),
+            })
+    (BASE / "spunti.json").write_text(json.dumps(spunti, ensure_ascii=False, indent=2), encoding="utf-8")
+    if spunti:
+        print(f"\nSpunti di argomento (solo idee, da verificare con le notizie): {len(spunti)}")
+        for s in spunti[:10]:
+            print(f"  - [{s['fonte']}] {s['titolo']}")
+
     ok, messaggio = stato_pubblicazione(cfg)
     print("\n" + ("PUBBLICAZIONE: " if ok else "ATTENDI: ") + messaggio)
     print(f"Elenco salvato in: {BASE / 'notizie.json'}")

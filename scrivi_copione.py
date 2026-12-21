@@ -61,6 +61,12 @@ REGOLE OBBLIGATORIE:
    Indica anche "luogo": la città o zona della notizia (es. "Milano"). Le foto devono essere
    pertinenti o, se mancano foto specifiche, foto diverse della città del fatto.
 
+10. Puoi ricevere un elenco di SPUNTI DI ARGOMENTO da un altro canale TV: sono solo idee.
+   Prendi l'argomento da uno spunto solo se lo trovi confermato nelle NOTIZIE DI OGGI.
+   I fatti, i numeri e le dichiarazioni devono venire solo dalle NOTIZIE DI OGGI.
+   Se nessuno spunto e' confermato, scegli una notizia dalle NOTIZIE DI OGGI.
+   Il campo "notizia" deve essere sempre il numero di una NOTIZIA DI OGGI.
+
 Rispondi SOLO con un oggetto JSON valido, senza testo attorno:
 {"notizia": <numero della notizia scelta>,
  "titolo": "...",
@@ -249,10 +255,26 @@ def main():
             "\n\nARGOMENTI GIÀ TRATTATI IN VIDEO PRECEDENTI (non ripeterli, scegli un'altra notizia):\n"
             + "\n".join("- " + t for t in gia_fatti[-20:])
         )
+    spunti = []
+    spunti_file = BASE / "spunti.json"
+    if spunti_file.exists():
+        try:
+            spunti = json.loads(spunti_file.read_text(encoding="utf-8"))
+        except Exception:
+            spunti = []
+    blocco_spunti = ""
+    if isinstance(spunti, list) and spunti:
+        blocco_spunti = (
+            "\n\nSPUNTI DI ARGOMENTO DA ALTRI CANALI (solo idee, non sono fonti verificate):\n"
+            + "\n".join("- " + str(s.get("titolo", "")) for s in spunti[:25] if isinstance(s, dict))
+        )
     # Il prompt e la risposta devono restare JSON anche nei tentativi di correzione.
     messaggi = [
         {"role": "system", "content": REGOLE},
-        {"role": "user", "content": "NOTIZIE DI OGGI:\n" + elenco + blocco_gia + "\n\nScrivi il copione."},
+        {"role": "user", "content": (
+            "NOTIZIE DI OGGI:\n" + elenco + blocco_spunti + blocco_gia
+            + "\n\nScrivi il copione. Il campo 'notizia' deve essere il numero di una NOTIZIA DI OGGI."
+        )},
     ]
 
     servizio = None

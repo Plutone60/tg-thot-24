@@ -39,6 +39,9 @@ BLU_BOTTONE = (24, 110, 220)
 
 MESI = ["GEN", "FEB", "MAR", "APR", "MAG", "GIU", "LUG", "AGO", "SET", "OTT", "NOV", "DIC"]
 
+ALTEZZA_TICKER = 64
+FONT_TICKER = 34
+
 
 def font(percorso, dim):
     return ImageFont.truetype(str(percorso), dim)
@@ -116,28 +119,32 @@ def fascia_bassa(draw, w, h, titolo, sottotitolo):
 
 def ticker(draw, w, h, altre=None):
     """Sfondo della barra notizie in basso. Il testo scorre in overlay (vedi striscia_ticker)."""
-    draw.rectangle([0, h - 44, w, h], fill=(6, 14, 32))
+    draw.rectangle([0, h - ALTEZZA_TICKER, w, h], fill=(6, 14, 32))
 
 
 def striscia_ticker(altre, uscita):
     """Immagine trasparente con i titoli in fila, da far scorrere sulla barra in basso."""
-    f = font(FONT_REG, 22)
+    f = font(FONT_BOLD, FONT_TICKER)
     testo = "  •  ".join(altre) + "  •  "
     misura = ImageDraw.Draw(Image.new("RGBA", (10, 10)))
     larghezza = int(misura.textlength(testo, font=f)) + 8
-    img = Image.new("RGBA", (larghezza, 44), (0, 0, 0, 0))
+    img = Image.new("RGBA", (larghezza, ALTEZZA_TICKER), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    d.text((0, 9), testo, font=f, fill=GRIGIO + (255,))
+    d.text((4, ALTEZZA_TICKER // 2), testo, font=f, fill=BIANCO + (255,), anchor="lm")
     img.save(uscita)
     return uscita
 
 
 def badge_ticker(uscita):
     """Badge rosso fisso TG THOT 24, disegnato sopra il testo che scorre."""
-    img = Image.new("RGBA", (170, 44), (6, 14, 32, 255))
+    f = font(FONT_BOLD, FONT_TICKER)
+    testo = "TG THOT 24"
+    misura = ImageDraw.Draw(Image.new("RGBA", (10, 10)))
+    larghezza = int(misura.textlength(testo, font=f)) + 44
+    img = Image.new("RGBA", (larghezza, ALTEZZA_TICKER), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    d.rectangle([0, 0, 170, 44], fill=ROSSO + (255,))
-    d.text((16, 9), "TG THOT 24", font=font(FONT_BOLD, 22), fill=BIANCO + (255,))
+    d.rectangle([0, 0, larghezza, ALTEZZA_TICKER], fill=ROSSO + (255,))
+    d.text((22, ALTEZZA_TICKER // 2), testo, font=f, fill=BIANCO + (255,), anchor="lm")
     img.save(uscita)
     return uscita
 
