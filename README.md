@@ -27,6 +27,7 @@ Variabili d'ambiente (segreto del progetto) oppure file in questa cartella:
 | `GEMINI_API_KEY` | scrittura del copione con Google Gemini (AI Studio) |
 | `YOUTUBE_CLIENT_SECRET_JSON` | contenuto di `client_secret.json` (Google Cloud) |
 | `YOUTUBE_TOKEN_JSON` | contenuto di `token.json` (consenso Google gia' dato) |
+| `PIXABAY_API_KEY` | (facoltativa) video clip di repertorio Pixabay; senza chiave restano le foto |
 
 In alternativa ai due JSON YouTube si possono mettere i file `client_secret.json` e
 `token.json` in questa cartella. Per Gemini si puo' usare anche `gemini_api_key.txt`.
@@ -95,8 +96,9 @@ intervallo anti-saturazione, modello Gemini (`llm`), feed RSS, tag YouTube.
 ## Note
 
 - La voce e' quella ufficiale Azure, senza cloni (vedi `AGENTS.md` per le regole fisse).
-- Il video usa una foto per capitolo (da Wikimedia Commons, con ripiego sulla citta' del fatto)
-  e la scheda grafica con testi e barra notizie.
+- Il video usa una clip video per capitolo (da Pixabay, se c'e' la chiave `PIXABAY_API_KEY`),
+  con ripiego su una foto (da Wikimedia Commons) se la clip manca, e la scheda grafica con
+  testi e barra notizie. Le clip stanno nel riquadro a destra del testo del capitolo.
 - I font sono in `font/` (DejaVu, licenza libera).
 - La riga FONTI del video e della descrizione usa la fonte della notizia scelta dall'AI
   (campo `fonte` in `servizio.json`). Se il copione e' scritto a mano, usa `fonti_testo` di `config.json`.

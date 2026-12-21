@@ -21,6 +21,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
+from clip import prepara_video
 from foto import prepara_foto
 
 BASE = Path(__file__).resolve().parent
@@ -162,7 +163,20 @@ def incolla_foto(img, d, w, h, percorso, credito):
             y += 24
 
 
-def immagine_capitolo(cfg, numero, totale, titolo, testo, uscita, data, fonti, altre, titolo_servizio, sottotitolo, foto=None, credito=""):
+def scrivi_credito(d, credito, prefisso, fx=1076, fy=110, fw=796, fh=560):
+    """Scrive il credito della foto o del video sotto il riquadro del capitolo."""
+    if not credito:
+        return
+    f = font(FONT_REG, 17)
+    testo = prefisso + credito
+    righe = a_capo(d, testo, f, fw - 8)
+    y = fy + fh + 14
+    for riga in righe[:3]:
+        d.text((fx, y), riga, font=f, fill=GRIGIO)
+        y += 24
+
+
+def immagine_capitolo(cfg, numero, totale, titolo, testo, uscita, data, fonti, altre, titolo_servizio, sottotitolo, foto=None, credito="", video=False):
     w, h = cfg["larghezza"], cfg["altezza"]
     img = sfondo(w, h)
     d = ImageDraw.Draw(img)
@@ -190,7 +204,9 @@ def immagine_capitolo(cfg, numero, totale, titolo, testo, uscita, data, fonti, a
         d.text((px + 32, y), riga, font=fnt, fill=BIANCO)
         y += passo
 
-    if foto:
+    if video:
+        scrivi_credito(d, credito, "VIDEO: ")
+    elif foto:
         incolla_foto(img, d, w, h, foto, credito)
 
     fascia_bassa(d, w, h, titolo_servizio, sottotitolo)
@@ -288,6 +304,41 @@ def altre_notizie(titolo_scelto):
     return altre or ["TG Thot 24", "Le verità di Thot"]
 
 
+def ffmpeg_segmento_png(png, uscita, durata, fps):
+    """Crea un segmento video (senza audio) da un'immagine ferma."""
+    cmd = [
+        ffmpeg(), "-y", "-hide_banner", "-loglevel", "error",
+        "-loop", "1", "-framerate", str(fps), "-t", f"{durata:.3f}", "-i", str(png),
+        "-vf", "format=yuv420p",
+        "-r", str(fps), "-c:v", "libx264", "-preset", "veryfast", "-crf", "18",
+        "-an", str(uscita),
+    ]
+    return subprocess.run(cmd, capture_output=True, text=True)
+
+
+def ffmpeg_segmento_clip(png, clip, uscita, durata, fps):
+    """Crea un segmento video con la clip mandata in loop nel riquadro del capitolo."""
+    fx, fy, fw, fh = 1076, 110, 796, 560
+    filtro = (
+        f"[1:v]scale={fw}:{fh}:force_original_aspect_ratio=increase,"
+        f"crop={fw}:{fh},fps={fps},setsar=1[clip];"
+        f"[0:v][clip]overlay={fx}:{fy}:eof_action=repeat,"
+        f"drawbox=x={fx - 3}:y={fy - 3}:w={fw + 6}:h={fh + 6}:color=white:t=3,"
+        f"drawbox=x={fx}:y={fy + fh - 6}:w={fw}:h=6:color=0xC8181E:t=fill,"
+        "format=yuv420p[v]"
+    )
+    cmd = [
+        ffmpeg(), "-y", "-hide_banner", "-loglevel", "error",
+        "-loop", "1", "-framerate", str(fps), "-t", f"{durata:.3f}", "-i", str(png),
+        "-stream_loop", "-1", "-i", str(clip),
+        "-filter_complex", filtro,
+        "-map", "[v]", "-t", f"{durata:.3f}",
+        "-r", str(fps), "-c:v", "libx264", "-preset", "veryfast", "-crf", "18",
+        "-an", str(uscita),
+    ]
+    return subprocess.run(cmd, capture_output=True, text=True)
+
+
 def main():
     cfg = json.loads((BASE / "config.json").read_text(encoding="utf-8"))
     servizio = json.loads((BASE / "servizio.json").read_text(encoding="utf-8"))
@@ -309,37 +360,86 @@ def main():
     altre = altre_notizie(servizio["titolo"])
 
     pausa = float(cfg.get("pausa_secondi", 0.48))
+    fps = str(cfg.get("fps", 30))
     capitoli = [c for c in servizio["capitoli"] if c["testo"].strip()]
+    durate = []
+    for i, cap in enumerate(capitoli, 1):
+        seg = audio / f"seg{i:02d}.wav"
+        if not seg.exists():
+            print(f"Manca {seg.name}: rigenera l'audio con voce.py", file=sys.stderr)
+            sys.exit(1)
+        durate.append(durata_wav(seg) + pausa)
+    durata_iscriviti = float(cfg.get("durata_iscriviti", 8.0))
+
+    print("Ricerca video per i capitoli...", flush=True)
+    try:
+        clip_capitoli = prepara_video(servizio, capitoli, cfg, build)
+    except Exception as e:
+        print(f"Avviso: video non caricati ({e})", file=sys.stderr)
+        clip_capitoli = []
     print("Ricerca foto per i capitoli...", flush=True)
     try:
         foto_capitoli = prepara_foto(servizio, capitoli, cfg, build)
     except Exception as e:
         print(f"Avviso: foto non caricate ({e})", file=sys.stderr)
         foto_capitoli = []
-    immagini, durate = [], []
+
+    segmenti, media_usati = [], []
     for i, cap in enumerate(capitoli, 1):
-        seg = audio / f"seg{i:02d}.wav"
-        if not seg.exists():
-            print(f"Manca {seg.name}: rigenera l'audio con voce.py", file=sys.stderr)
-            sys.exit(1)
         img = build / f"cap{i:02d}.png"
+        seg_mp4 = build / f"cap{i:02d}.mp4"
+        clip = clip_capitoli[i - 1] if i - 1 < len(clip_capitoli) else None
         foto = foto_capitoli[i - 1] if i - 1 < len(foto_capitoli) else None
-        immagine_capitolo(cfg, i, len(capitoli), cap["titolo"], cap["testo"], img, data, fonti, altre,
-                          servizio["titolo"], servizio.get("sottotitolo", ""),
-                          foto=foto["file"] if foto else None, credito=foto["credito"] if foto else "")
-        immagini.append(img)
-        durate.append(durata_wav(seg) + pausa)
+        montato = False
+        if clip:
+            immagine_capitolo(cfg, i, len(capitoli), cap["titolo"], cap["testo"], img, data, fonti, altre,
+                              servizio["titolo"], servizio.get("sottotitolo", ""),
+                              video=True, credito=clip["credito"])
+            r = ffmpeg_segmento_clip(img, clip["file"], seg_mp4, durate[i - 1], fps)
+            if r.returncode == 0 and seg_mp4.exists():
+                montato = True
+                media_usati.append({
+                    "tipo": "video",
+                    "capitolo": i,
+                    "titolo_capitolo": cap.get("titolo", ""),
+                    "credito": clip["credito"],
+                })
+            else:
+                print(f"Avviso: clip del capitolo {i} non montata, uso la foto. {r.stderr[-300:]}", file=sys.stderr)
+        if not montato:
+            immagine_capitolo(cfg, i, len(capitoli), cap["titolo"], cap["testo"], img, data, fonti, altre,
+                              servizio["titolo"], servizio.get("sottotitolo", ""),
+                              foto=foto["file"] if foto else None, credito=foto["credito"] if foto else "")
+            r = ffmpeg_segmento_png(img, seg_mp4, durate[i - 1], fps)
+            if r.returncode != 0:
+                print("Errore ffmpeg:\n" + r.stderr[-1500:], file=sys.stderr)
+                sys.exit(1)
+            if foto:
+                media_usati.append({
+                    "tipo": "foto",
+                    "capitolo": i,
+                    "titolo_capitolo": cap.get("titolo", ""),
+                    "credito": foto["credito"],
+                })
+        segmenti.append(seg_mp4)
 
     fine = build / "iscriviti.png"
     immagine_iscriviti(cfg, fine, data, fonti, altre)
-    immagini.append(fine)
-    durate.append(float(cfg.get("durata_iscriviti", 8.0)))
+    fine_mp4 = build / "iscriviti.mp4"
+    r = ffmpeg_segmento_png(fine, fine_mp4, durata_iscriviti, fps)
+    if r.returncode != 0:
+        print("Errore ffmpeg:\n" + r.stderr[-1500:], file=sys.stderr)
+        sys.exit(1)
+    segmenti.append(fine_mp4)
+    durate.append(durata_iscriviti)
+    (build / "crediti.json").write_text(
+        json.dumps(media_usati, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
 
     lista = build / "lista.txt"
     with lista.open("w", encoding="utf-8") as f:
-        for img, dur in zip(immagini, durate):
-            f.write(f"file '{img.as_posix()}'\nduration {dur:.3f}\n")
-        f.write(f"file '{immagini[-1].as_posix()}'\n")
+        for seg in segmenti:
+            f.write(f"file '{seg.as_posix()}'\n")
 
     slug = re.sub(r"[^A-Za-z0-9]+", "_", servizio["titolo"]).strip("_")[:60]
     uscita = out / f"TG_Thot_24_{oggi.day:02d}{MESI[oggi.month - 1]}{oggi.year}_{slug}.mp4"
@@ -348,7 +448,6 @@ def main():
     badge_png = build / "badge.png"
     striscia_ticker(altre, striscia_png)
     badge_ticker(badge_png)
-    fps = str(cfg.get("fps", 30))
 
     cmd = [
         ffmpeg(), "-y", "-hide_banner", "-loglevel", "error",

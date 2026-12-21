@@ -55,6 +55,9 @@ REGOLE OBBLIGATORIE:
    un sinonimo chiaro, come "asilo".
 9. Per ogni capitolo indica "foto": 2-3 brevi frasi di ricerca in italiano per trovare
    una foto adatta su Wikimedia Commons (es. "Milano Duomo", "Milano Palazzo di Giustizia").
+   Indica anche "video": 1-2 parole chiave semplici in italiano per cercare un video di
+   repertorio su Pixabay (es. "parlamento", "tribunale", "strada traffico", "euro banconote").
+   Evita nomi propri di persone e frasi lunghe: su Pixabay servono concetti generici.
    Indica anche "luogo": la città o zona della notizia (es. "Milano"). Le foto devono essere
    pertinenti o, se mancano foto specifiche, foto diverse della città del fatto.
 
@@ -63,7 +66,7 @@ Rispondi SOLO con un oggetto JSON valido, senza testo attorno:
  "titolo": "...",
  "sottotitolo": "...",
  "luogo": "...",
- "capitoli": [{"titolo": "...", "testo": "...", "foto": ["...", "..."]}, ...]}"""
+ "capitoli": [{"titolo": "...", "testo": "...", "foto": ["...", "..."], "video": ["...", "..."]}, ...]}"""
 
 
 def chiave_api(cfg):
@@ -204,7 +207,11 @@ def normalizza(dati, notizie):
             if isinstance(foto, str):
                 foto = [x.strip() for x in foto.split(",") if x.strip()]
             foto = [str(x).strip() for x in foto if str(x).strip()][:3]
-            capitoli.append({"titolo": str(c.get("titolo", "")).strip(), "testo": testo, "foto": foto})
+            video = c.get("video") or []
+            if isinstance(video, str):
+                video = [x.strip() for x in video.split(",") if x.strip()]
+            video = [str(x).strip() for x in video if str(x).strip()][:3]
+            capitoli.append({"titolo": str(c.get("titolo", "")).strip(), "testo": testo, "foto": foto, "video": video})
     if not capitoli:
         raise ValueError("Nessun capitolo con testo.")
     servizio = {

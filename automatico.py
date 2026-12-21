@@ -54,16 +54,30 @@ def descrizione(servizio, cfg):
     fonte = str(servizio.get("fonte", "")).strip()
     fonti = fonte or ", ".join(cfg.get("fonti_testo", ["ANSA", "TGcom24", "RaiNews"]))
     righe += ["", "TG Thot 24 - Le verità di Thot", "Fonti: " + fonti]
-    crediti_file = BASE / "build" / "foto" / "crediti.json"
+    video_usati, foto_usate = [], []
+    crediti_file = BASE / "build" / "crediti.json"
     if crediti_file.exists():
         try:
             crediti = json.loads(crediti_file.read_text(encoding="utf-8"))
         except Exception:
             crediti = []
-        if crediti:
-            righe += ["", "Foto:"]
-            for c in crediti:
-                righe.append(f"- {c.get('titolo_capitolo', '')}: {c.get('credito', '')}")
+        video_usati = [c for c in crediti if isinstance(c, dict) and c.get("tipo") == "video"]
+        foto_usate = [c for c in crediti if isinstance(c, dict) and c.get("tipo") != "video"]
+    else:
+        crediti_file = BASE / "build" / "foto" / "crediti.json"
+        if crediti_file.exists():
+            try:
+                foto_usate = json.loads(crediti_file.read_text(encoding="utf-8"))
+            except Exception:
+                foto_usate = []
+    if video_usati:
+        righe += ["", "Video:"]
+        for c in video_usati:
+            righe.append(f"- {c.get('titolo_capitolo', '')}: {c.get('credito', '')}")
+    if foto_usate:
+        righe += ["", "Foto:"]
+        for c in foto_usate:
+            righe.append(f"- {c.get('titolo_capitolo', '')}: {c.get('credito', '')}")
     return "\n".join(righe)
 
 
