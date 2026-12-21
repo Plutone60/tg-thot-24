@@ -17,6 +17,10 @@ on:
         description: "Copione scritto a mano (file, es. testo.txt). Vuoto = copione AI"
         type: string
         default: ""
+      forza:
+        description: "Pubblica subito, ignora l'anti-saturazione"
+        type: boolean
+        default: false
 
 concurrency:
   group: tg-thot
@@ -49,7 +53,7 @@ jobs:
           YOUTUBE_CLIENT_SECRET_JSON: ${{ secrets.YOUTUBE_CLIENT_SECRET_JSON }}
           YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
           GMAIL_TOKEN_JSON: ${{ secrets.GMAIL_TOKEN_JSON }}
-        run: python automatico.py ${{ inputs.prova && '--prova' || '' }} ${{ inputs.testo && format('--testo "{0}"', inputs.testo) || '' }}
+        run: python automatico.py ${{ inputs.prova && '--prova' || '' }} ${{ inputs.forza && '--forza' || '' }} ${{ inputs.testo && format('--testo "{0}"', inputs.testo) || '' }}
 
       - name: Salva lo storico nel repository
         if: always()
