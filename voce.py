@@ -185,6 +185,11 @@ PRONUNCE = [
     # micronido / micronidi: accento sulla i di "ni" (micro-NI-do), non su "cro"
     (r"\b()(micronido)\b", "mikroˈnido"),
     (r"\b()(micronidi)\b", "mikroˈnidi"),
+    # monitorare: accento sulla o di "to" (moni-TÒ-ra-no), non su "ni"
+    (r"\b()(monitorano)\b", "moniˈtɔrano"),
+    (r"\b()(monitora)\b", "moniˈtɔra"),
+    (r"\b()(monitoro)\b", "moniˈtɔro"),
+    (r"\b()(monitorare)\b", "monitoˈrare"),
 ]
 # La sigla del canale si legge "Ti Gi Tot ventiquattro".
 MARCHIO = re.compile(r"\bTG\s+Thot(?:\s+24|\s+ventiquattro)?\b", re.I)
