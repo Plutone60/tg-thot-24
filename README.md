@@ -99,9 +99,10 @@ canali come FlashTV: solo idee di argomento, verificate con le notizie RSS).
 
 - La voce e' quella ufficiale Azure, senza cloni (vedi `AGENTS.md` per le regole fisse).
 - Il video usa una clip video per capitolo (da Pixabay, se c'e' la chiave `PIXABAY_API_KEY`),
-  con ripiego su una foto (da Wikimedia Commons) se la clip manca, e la scheda grafica con
-  testi e barra notizie. Le clip stanno nel riquadro a destra del testo del capitolo.
-  Il video non ha sottotitoli. La barra notizie in basso scorre con caratteri grandi
+  con ripiego su una foto (da Wikimedia Commons) se la clip manca. La clip sta nel riquadro
+  grande centrale (1156x650 px al centro dello schermo). A schermo non c'e' il testo
+  dell'articolo letto dalla voce: restano solo la testata, il credito, la fascia con titolo
+  e sottotitolo del servizio e la barra notizie in basso, che scorre con caratteri grandi
   (34 px, altezza 64 px, testo in grassetto bianco).
 - Gli spunti (`spunti` in `config.json`) sono solo titoli di altri canali TV (FlashTV):
   l'AI puo' prendere l'idea dell'argomento, ma i fatti devono venire solo dai feed RSS

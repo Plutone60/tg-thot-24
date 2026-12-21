@@ -42,6 +42,10 @@ MESI = ["GEN", "FEB", "MAR", "APR", "MAG", "GIU", "LUG", "AGO", "SET", "OTT", "N
 ALTEZZA_TICKER = 64
 FONT_TICKER = 34
 
+# Riquadro grande centrale per la clip video o la foto del capitolo (sotto la testata,
+# sopra la fascia con titolo e barra notizie).
+RIQUADRO_X, RIQUADRO_Y, RIQUADRO_W, RIQUADRO_H = 382, 84, 1156, 650
+
 
 def font(percorso, dim):
     return ImageFont.truetype(str(percorso), dim)
@@ -150,8 +154,8 @@ def badge_ticker(uscita):
 
 
 def incolla_foto(img, d, w, h, percorso, credito):
-    """Inserisce la foto del capitolo a destra del pannello testo."""
-    fx, fy, fw, fh = 1076, 110, 796, 560
+    """Inserisce la foto del capitolo nel riquadro grande centrale."""
+    fx, fy, fw, fh = RIQUADRO_X, RIQUADRO_Y, RIQUADRO_W, RIQUADRO_H
     try:
         foto = Image.open(percorso)
         foto = ImageOps.fit(foto.convert("RGB"), (fw, fh), centering=(0.5, 0.45))
@@ -170,7 +174,7 @@ def incolla_foto(img, d, w, h, percorso, credito):
             y += 24
 
 
-def scrivi_credito(d, credito, prefisso, fx=1076, fy=110, fw=796, fh=560):
+def scrivi_credito(d, credito, prefisso, fx=RIQUADRO_X, fy=RIQUADRO_Y, fw=RIQUADRO_W, fh=RIQUADRO_H):
     """Scrive il credito della foto o del video sotto il riquadro del capitolo."""
     if not credito:
         return
@@ -189,28 +193,7 @@ def immagine_capitolo(cfg, numero, totale, titolo, testo, uscita, data, fonti, a
     d = ImageDraw.Draw(img)
     testata(d, w, data, fonti)
 
-    # pannello del capitolo
-    px, py, pw, ph = 48, 110, 1000, 560
-    d.rectangle([px, py, px + pw, py + ph], fill=PANNELLO)
-    d.rectangle([px, py, px + pw, py + 6], fill=ROSSO)
-    d.text((px + 32, py + 28), f"CAPITOLO {numero} DI {totale}", font=font(FONT_BOLD, 24), fill=GIALLO)
-    ft = rimpicciolisci(d, titolo, FONT_BOLD, 46, 28, pw - 64)
-    d.text((px + 32, py + 64), titolo, font=ft, fill=BIANCO)
-    d.rectangle([px + 32, py + 132, px + 200, py + 136], fill=ROSSO)
-
-    spazio = ph - 180
-    fnt = font(FONT_REG, 30)
-    while True:
-        righe = a_capo(d, testo, fnt, pw - 64)
-        passo = int(fnt.size * 1.4)
-        if len(righe) * passo <= spazio or fnt.size <= 20:
-            break
-        fnt = font(FONT_REG, fnt.size - 2)
-    y = py + 160
-    for riga in righe[: max(1, spazio // passo)]:
-        d.text((px + 32, y), riga, font=fnt, fill=BIANCO)
-        y += passo
-
+    # Nessun testo dell'articolo a schermo: solo clip (o foto), credito, fascia e barra notizie.
     if video:
         scrivi_credito(d, credito, "VIDEO: ")
     elif foto:
@@ -325,7 +308,7 @@ def ffmpeg_segmento_png(png, uscita, durata, fps):
 
 def ffmpeg_segmento_clip(png, clip, uscita, durata, fps):
     """Crea un segmento video con la clip mandata in loop nel riquadro del capitolo."""
-    fx, fy, fw, fh = 1076, 110, 796, 560
+    fx, fy, fw, fh = RIQUADRO_X, RIQUADRO_Y, RIQUADRO_W, RIQUADRO_H
     filtro = (
         f"[1:v]scale={fw}:{fh}:force_original_aspect_ratio=increase,"
         f"crop={fw}:{fh},fps={fps},setsar=1[clip];"
