@@ -17,6 +17,10 @@ python automatico.py --ogni-ora  # resta acceso e riprova ogni ora al minuto :30
 Il ciclo controlla l'intervallo minimo (2,5 ore), la fascia di pausa (01:30-07:30),
 poi: `scan_news.py` -> `scrivi_copione.py` -> `voce.py` -> `video.py` -> `pubblica.py`.
 
+Per una prova dal sito GitHub senza pubblicare: Actions -> TG Thot 24 -> Run workflow,
+metti `prova` su true. Fa tutto il ciclo (notizie, copione, voce, clip video) ma non carica
+il video su YouTube.
+
 ## Chiavi necessarie
 
 Variabili d'ambiente (segreto del progetto) oppure file in questa cartella:
