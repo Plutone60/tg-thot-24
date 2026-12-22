@@ -21,6 +21,10 @@ on:
         description: "Pubblica subito, ignora l'anti-saturazione"
         type: boolean
         default: false
+      prova_immagini:
+        description: "Prova solo la generazione immagini Nano Banana (non fa il TG)"
+        type: boolean
+        default: false
 
 concurrency:
   group: tg-thot
@@ -45,7 +49,22 @@ jobs:
       - name: Installa le librerie
         run: pip install -r requirements.txt
 
+      - name: Prova immagini Nano Banana
+        if: ${{ inputs.prova_immagini }}
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python prova_immagini.py
+
+      - name: Salva l'immagine di prova
+        if: always() && inputs.prova_immagini
+        uses: actions/upload-artifact@v4
+        with:
+          name: prova-immagini-ai
+          path: build/immagini_ai_prova.png
+          if-no-files-found: warning
+
       - name: Ciclo completo TG Thot 24
+        if: ${{ !inputs.prova_immagini }}
         env:
           AZURE_SPEECH_KEY: ${{ secrets.AZURE_SPEECH_KEY }}
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
