@@ -38,6 +38,12 @@ Valgono per ogni edizione, manuale o automatica.
 
 ## Copione
 
+- Gli argomenti vengono SOLO dagli spunti del canale FlashTV (`config.json` -> `spunti`), usati come
+  idee e mai come fonte. I fatti vengono solo dai nostri feed RSS.
+- Uno spunto vale solo se una notizia di oggi dei nostri feed lo conferma (controllo automatico in
+  `scrivi_copione.py`: almeno due parole utili in comune tra spunto e notizia).
+  Se nessuno spunto e' confermato, il giro salta e non si pubblica nulla.
+- Niente elezioni o politica estera senza impatto sull'Italia, gossip, sport minore.
 - 3-4 capitoli, 70-95 parole ognuno, frasi corte, titolo max 100 caratteri, invito a iscriversi.
 - Niente nomi di minori o privati; per indagati usare "secondo gli inquirenti" e
   "presunzione di innocenza". Niente trattini lunghi, niente "Il Commento".

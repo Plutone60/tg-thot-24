@@ -14,7 +14,9 @@ Uso:
 import json
 import os
 import re
+import sys
 import time
+import unicodedata
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -27,12 +29,13 @@ REGOLE = """Sei il caporedattore di TG Thot 24, telegiornale italiano breve per 
 Scrivi in italiano semplice e vivo, stile telegiornale, senza opinioni personali.
 
 REGOLE OBBLIGATORIE:
-1. UNA SOLA NOTIZIA per video. Scegli la notizia con più interesse per il pubblico italiano:
-   cronaca nera/giudiziaria di forte impatto, misure concrete (pensioni, bollette, tasse, sanità,
-   lavoro, scioperi), meteo e allerte in Italia, grandi eventi sportivi, casi seguiti dal pubblico.
-   Evita economia astratta, borse, conferenze diplomatiche, politica estera senza impatto sull'Italia,
-   gossip, sport minore. NON scegliere una notizia già trattata nei video precedenti elencati qui sotto:
-   scegli un argomento diverso.
+1. UNA SOLA NOTIZIA per video, scelta SOLO tra gli SPUNTI FLASH TV (vedi regola 10).
+   Preferisci i fatti con più interesse per il pubblico italiano: cronaca nera/giudiziaria di forte
+   impatto, misure concrete (pensioni, bollette, tasse, sanità, lavoro, scioperi), meteo e allerte
+   in Italia, grandi eventi sportivi, casi seguiti dal pubblico.
+   Evita economia astratta, borse, conferenze diplomatiche, elezioni e politica estera senza impatto
+   sull'Italia, gossip, sport minore. NON scegliere una notizia già trattata nei video precedenti
+   elencati qui sotto: scegli un argomento diverso.
 2. Solo fatti presenti nelle notizie fornite. Non inventare nomi, numeri, date o dichiarazioni.
 3. Privacy: mai nomi di minori o privati cittadini (usa "un bambino di sei mesi", "la docente",
    "il compagno"). Per indagati e imputati usa sempre "secondo gli inquirenti", "indagini in corso",
@@ -61,14 +64,22 @@ REGOLE OBBLIGATORIE:
    Indica anche "luogo": la città o zona della notizia (es. "Milano"). Le foto devono essere
    pertinenti o, se mancano foto specifiche, foto diverse della città del fatto.
 
-10. Puoi ricevere un elenco di SPUNTI DI ARGOMENTO da un altro canale TV: sono solo idee.
-   Prendi l'argomento da uno spunto solo se lo trovi confermato nelle NOTIZIE DI OGGI.
-   I fatti, i numeri e le dichiarazioni devono venire solo dalle NOTIZIE DI OGGI.
-   Se nessuno spunto e' confermato, scegli una notizia dalle NOTIZIE DI OGGI.
-   Il campo "notizia" deve essere sempre il numero di una NOTIZIA DI OGGI.
+10. Gli argomenti vengono SOLO dagli SPUNTI FLASH TV: sono solo idee di un altro canale, non fonti.
+   Prendi l'argomento da uno spunto e cerca la notizia di oggi che lo conferma.
+   - Se uno spunto e' confermato dalle NOTIZIE DI OGGI, scrivi il copione su quella notizia.
+     I fatti, i numeri e le dichiarazioni devono venire SOLO dalle NOTIZIE DI OGGI.
+   - Se nessuno spunto e' confermato dalle NOTIZIE DI OGGI, NON scrivere il copione:
+     rispondi solo con {"nessuno": true}.
+   - Non scegliere una notizia che non conferma uno spunto Flash TV.
+   - Se lo spunto scelto riguarda un argomento gia' trattato nei video precedenti, scegli un altro spunto.
+   - Nel campo "spunto" metti il numero dello spunto Flash TV scelto.
+   - Il campo "notizia" deve essere sempre il numero di una NOTIZIA DI OGGI.
 
-Rispondi SOLO con un oggetto JSON valido, senza testo attorno:
-{"notizia": <numero della notizia scelta>,
+Rispondi SOLO con un oggetto JSON valido, senza testo attorno.
+Se nessuno spunto e' confermato: {"nessuno": true}
+Altrimenti:
+{"spunto": <numero dello spunto Flash TV>,
+ "notizia": <numero della notizia scelta>,
  "titolo": "...",
  "sottotitolo": "...",
  "luogo": "...",
@@ -173,6 +184,45 @@ PAROLE_VUOTE = {
 }
 
 
+PAROLE_GENERICHE = {
+    "anno", "anni", "morto", "morti", "morta", "morte", "trovato", "trovata",
+    "casa", "case", "fare", "fatto", "avere", "altri", "altro", "altra",
+    "dopo", "prima", "solo", "oggi", "anche", "dove", "tutto", "tutta",
+    "grande", "arriva", "arrivato", "nuovo", "nuova", "forse", "ancora",
+    "italia", "italiano", "italiana", "italiani", "noto", "nota", "persona",
+    "persone", "giorno", "notte", "strada", "strade", "mondo",
+}
+
+
+def radici(testo):
+    """Radici di 5 caratteri delle parole utili, per confrontare titoli scritti in modo diverso."""
+    t = unicodedata.normalize("NFKD", str(testo).lower())
+    t = "".join(c for c in t if not unicodedata.combining(c))
+    return {
+        w[:5]
+        for w in re.findall(r"[a-z0-9]+", t)
+        if len(w) >= 4 and w not in PAROLE_VUOTE and w not in PAROLE_GENERICHE
+    }
+
+
+def spunto_confermato(spunto, notizia):
+    """Radici in comune tra lo spunto Flash TV e la notizia; vero se sono almeno due."""
+    comuni = radici(spunto.get("titolo", "")) & radici(
+        str(notizia.get("titolo", "")) + " " + str(notizia.get("sommario", ""))
+    )
+    return comuni, len(comuni) >= 2
+
+
+def spunto_scelto(dati, spunti):
+    try:
+        indice = int(dati.get("spunto"))
+    except (TypeError, ValueError):
+        return None
+    if 1 <= indice <= len(spunti) and isinstance(spunti[indice - 1], dict):
+        return spunti[indice - 1]
+    return None
+
+
 def parole_chiave(testo):
     pulito = re.sub(r"[^a-zàèéìíòóùú0-9]+", " ", testo.lower())
     return {w for w in pulito.split() if len(w) >= 4 and w not in PAROLE_VUOTE}
@@ -262,18 +312,23 @@ def main():
             spunti = json.loads(spunti_file.read_text(encoding="utf-8"))
         except Exception:
             spunti = []
-    blocco_spunti = ""
-    if isinstance(spunti, list) and spunti:
-        blocco_spunti = (
-            "\n\nSPUNTI DI ARGOMENTO DA ALTRI CANALI (solo idee, non sono fonti verificate):\n"
-            + "\n".join("- " + str(s.get("titolo", "")) for s in spunti[:25] if isinstance(s, dict))
-        )
+    spunti = [s for s in spunti if isinstance(s, dict) and s.get("titolo")][:25] if isinstance(spunti, list) else []
+    if not spunti:
+        print("Nessuno spunto Flash TV disponibile: non pubblico.")
+        raise SystemExit(3)
+    blocco_spunti = (
+        "\n\nSPUNTI DI ARGOMENTO DA FLASH TV (solo idee, non sono fonti; scegline uno confermato "
+        "dalle NOTIZIE DI OGGI, altrimenti rispondi {\"nessuno\": true}):\n"
+        + "\n".join(f"{i}. {s.get('titolo', '')}" for i, s in enumerate(spunti, 1))
+    )
     # Il prompt e la risposta devono restare JSON anche nei tentativi di correzione.
     messaggi = [
         {"role": "system", "content": REGOLE},
         {"role": "user", "content": (
             "NOTIZIE DI OGGI:\n" + elenco + blocco_spunti + blocco_gia
-            + "\n\nScrivi il copione. Il campo 'notizia' deve essere il numero di una NOTIZIA DI OGGI."
+            + "\n\nScrivi il copione sullo spunto confermato. Metti in 'spunto' il numero dello spunto "
+            "Flash TV e in 'notizia' il numero della NOTIZIA DI OGGI che lo conferma. "
+            "Se nessuno spunto e' confermato rispondi solo {\"nessuno\": true}."
         )},
     ]
 
@@ -295,16 +350,55 @@ def main():
                 time.sleep(min(30, 5 * tentativo))
             continue
         try:
-            candidato = normalizza(estrai_json(risposta), notizie)
+            dati = estrai_json(risposta)
         except Exception as e:
             print(f"Risposta non valida: {e}")
             messaggi.append({"role": "assistant", "content": risposta})
             messaggi.append({"role": "user", "content": f"Risposta non valida ({e}). Rispondi solo con il JSON."})
             continue
+        if isinstance(dati, dict) and dati.get("nessuno") is True:
+            print("Nessuno spunto Flash TV confermato dalle notizie di oggi: non pubblico.")
+            raise SystemExit(3)
+        try:
+            candidato = normalizza(dati, notizie)
+        except Exception as e:
+            print(f"Risposta non valida: {e}")
+            messaggi.append({"role": "assistant", "content": risposta})
+            messaggi.append({"role": "user", "content": f"Risposta non valida ({e}). Rispondi solo con il JSON."})
+            continue
+        spunto = spunto_scelto(dati, spunti)
+        idx = dati.get("notizia") if isinstance(dati, dict) else None
+        problema_spunto = ""
+        try:
+            idx = int(idx)
+        except (TypeError, ValueError):
+            idx = 0
+        if spunto is None:
+            problema_spunto = "manca il campo 'spunto' con il numero dello spunto Flash TV scelto"
+        elif not (1 <= idx <= len(notizie)):
+            problema_spunto = "il campo 'notizia' non indica una notizia di oggi"
+        else:
+            comuni, ok = spunto_confermato(spunto, notizie[idx - 1])
+            if not ok:
+                parole = ", ".join(sorted(comuni)) or "nessuna"
+                problema_spunto = (
+                    f"lo spunto {dati.get('spunto')} non e' confermato dalla notizia {idx} "
+                    f"(parole in comune: {parole})"
+                )
+        if problema_spunto:
+            print(f"Spunto non valido: {problema_spunto}")
+            motivo_scarto = problema_spunto
+            messaggi.append({"role": "assistant", "content": risposta})
+            messaggi.append({"role": "user", "content": (
+                f"Problema: {problema_spunto}. Scegli uno spunto Flash TV confermato da una NOTIZIA DI OGGI "
+                "e riscrivi il copione. Se nessuno spunto e' confermato rispondi solo {\"nessuno\": true}."
+            )})
+            continue
         avvisi = controlli(candidato)
         doppione = argomento_doppione(candidato, gia_fatti) if not avvisi else None
         if not avvisi and not doppione:
             servizio = candidato
+            servizio["spunto"] = str(spunto.get("titolo", ""))
             break
         if doppione:
             motivo_scarto = f"argomento gia' trattato: {doppione}"
@@ -332,6 +426,8 @@ def main():
     print(f"Titolo: {servizio['titolo']} ({len(servizio['titolo'])} caratteri)")
     if servizio.get("fonte"):
         print(f"Fonte: {servizio['fonte']}")
+    if servizio.get("spunto"):
+        print(f"Spunto Flash TV: {servizio['spunto']}")
     for i, c in enumerate(servizio["capitoli"], 1):
         print(f"  {i}. {c['titolo']} ({len(c['testo'].split())} parole)")
     avvisi = controlli(servizio)

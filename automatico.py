@@ -25,11 +25,12 @@ from scan_news import stato_pubblicazione
 BASE = Path(__file__).resolve().parent
 
 
-def esegui(script, argomenti=()):
+def esegui(script, argomenti=(), codici_ok=(0,)):
     print(f"\n=== {script} ===", flush=True)
     r = subprocess.run([sys.executable, str(BASE / script), *argomenti], cwd=str(BASE))
-    if r.returncode != 0:
+    if r.returncode not in codici_ok:
         raise SystemExit(f"{script} si e' fermato con errore {r.returncode}.")
+    return r.returncode
 
 
 def durata_wav(percorso):
@@ -107,7 +108,10 @@ def ciclo(args):
     if args.testo:
         esegui("fai_servizio.py", ["--testo", args.testo])
     else:
-        esegui("scrivi_copione.py")
+        codice = esegui("scrivi_copione.py", codici_ok=(0, 3))
+        if codice == 3:
+            print("\nGiro saltato: nessuno spunto Flash TV confermato dalle notizie di oggi. Nessuna pubblicazione.")
+            return
     esegui("voce.py")
     esegui("controlla_pause.py")
     esegui("video.py")
