@@ -58,9 +58,13 @@ REGOLE OBBLIGATORIE:
    un sinonimo chiaro, come "asilo".
 9. Per ogni capitolo indica "foto": 2-3 brevi frasi di ricerca in italiano per trovare
    una foto adatta su Wikimedia Commons (es. "Milano Duomo", "Milano Palazzo di Giustizia").
-   Indica anche "video": 1-2 parole chiave semplici in italiano per cercare un video di
-   repertorio su Pixabay (es. "parlamento", "tribunale", "strada traffico", "euro banconote").
-   Evita nomi propri di persone e frasi lunghe: su Pixabay servono concetti generici.
+   Indica anche "video": 1-2 espressioni brevi in italiano (2-3 parole) per cercare una clip
+   di repertorio su Pixabay, concreta e attinente al fatto raccontato nel capitolo
+   (es. "ambulanza in strada", "fuochi d'artificio", "aula di tribunale", "auto della polizia",
+   "neve in montagna", "euro banconote"). La clip deve mostrare qualcosa in tema con il testo:
+   non usare parole generiche da sole (es. "esplosione", "strada", "notizie", "italia") e non
+   proporre cibo, cucina o scene senza rapporto con la notizia. Meglio nessuna clip che una
+   clip fuori tema: in quel caso il video usa la foto del capitolo.
    Indica anche "luogo": la città o zona della notizia (es. "Milano"). Le foto devono essere
    pertinenti o, se mancano foto specifiche, foto diverse della città del fatto.
 

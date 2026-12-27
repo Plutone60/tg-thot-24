@@ -7,15 +7,18 @@ Se la chiave manca, o un capitolo non trova un video, il capitolo resta senza
 clip e video.py usa la foto di foto.py.
 
 Le query vengono da servizio.json (campo "video" di ogni capitolo, poi campo
-"foto", poi il luogo e alcune ricerche generiche). Licenza Pixabay: uso libero
-anche commerciale, senza obbligo di attribuzione (il credito e' comunque scritto
-nel video e nella descrizione).
+"foto", poi il luogo). Una clip e' accettata solo se i suoi tag Pixabay
+contengono almeno una parola della query: meglio nessuna clip (si usa la foto)
+che una clip non pertinente. Licenza Pixabay: uso libero anche commerciale,
+senza obbligo di attribuzione (il credito e' comunque scritto nel video e nella
+descrizione).
 """
 import json
 import os
 import re
 import shutil
 import subprocess
+import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -60,6 +63,22 @@ def _parole(testo):
     ]
 
 
+def _radici(testo):
+    """Radici di 5 caratteri delle parole utili, per confrontare query e tag."""
+    t = unicodedata.normalize("NFKD", str(testo or "").lower())
+    t = "".join(c for c in t if not unicodedata.combining(c))
+    return {
+        w[:5]
+        for w in re.findall(r"[a-z0-9]+", t)
+        if len(w) >= 4 and w not in PAROLE_VUOTE
+    }
+
+
+def pertinenza(query, tags):
+    """Quante radici della query compaiono nei tag Pixabay della clip."""
+    return len(_radici(query) & _radici(tags))
+
+
 def query_capitolo(cap, luogo):
     """Query di ricerca per il capitolo: prima quelle scritte dall'AI, poi dalle foto."""
     q = []
@@ -84,7 +103,6 @@ def query_capitolo(cap, luogo):
 
     if luogo:
         q.append(luogo)
-    q += ["italia", "notizie", "televisione"]
 
     visti, ordinate = set(), []
     for x in q:
@@ -136,6 +154,11 @@ def cerca(query, chiave_api, escludi=None, limite=20):
                     break
         if not scelto:
             continue
+        tags = str(hit.get("tags") or "").strip()
+        punteggio = pertinenza(query, tags)
+        # Una clip senza nessuna parola della query nei tag non e' pertinente.
+        if tags and punteggio < 1:
+            continue
         candidati.append({
             "id": vid,
             "titolo": f"Pixabay {vid}",
@@ -143,9 +166,12 @@ def cerca(query, chiave_api, escludi=None, limite=20):
             "durata": int(hit.get("duration") or 0),
             "credito": f"{hit.get('user') or 'autore Pixabay'} / Pixabay",
             "query": query,
+            "punteggio": punteggio,
         })
-        if len(candidati) >= 6:
+        if len(candidati) >= 8:
             break
+    # Prima le clip con piu' parole della query nei tag (a pari merito, ordine Pixabay).
+    candidati.sort(key=lambda c: -c["punteggio"])
     return candidati
 
 
