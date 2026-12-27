@@ -7,7 +7,9 @@ capitolo e poi con foto generiche del luogo. Ogni capitolo usa una foto diversa.
 """
 import html
 import json
+import os
 import re
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -18,6 +20,7 @@ from PIL import Image, ImageOps
 BASE = Path(__file__).resolve().parent
 UA = "TGThot24/1.0 (canale YouTube Le verita di Thot; uso editoriale)"
 API = "https://commons.wikimedia.org/w/api.php"
+API_PIXABAY = "https://pixabay.com/api/"
 
 SCARTA = (
     "logo", "stemma", "coat of arms", "flag", "bandiera", "mappa", "map",
@@ -44,6 +47,63 @@ def _credito(ii):
     return f"{autore} / {licenza} / Wikimedia Commons"
 
 
+def apri_con_attesa(richiesta, timeout=30, tentativi=3, attese=(2, 4)):
+    """Apre l'URL. Con 429 (troppe richieste) o errore di rete aspetta e riprova."""
+    for n in range(tentativi):
+        try:
+            return urllib.request.urlopen(richiesta, timeout=timeout)
+        except urllib.error.HTTPError as e:
+            if (e.code != 429 and e.code < 500) or n == tentativi - 1:
+                raise
+        except (urllib.error.URLError, TimeoutError, OSError):
+            if n == tentativi - 1:
+                raise
+        time.sleep(attese[min(n, len(attese) - 1)])
+    raise RuntimeError("Troppi tentativi senza risposta.")
+
+
+def chiave_pixabay():
+    chiave = os.environ.get("PIXABAY_API_KEY", "").strip()
+    if not chiave:
+        f = BASE / "pixabay_api_key.txt"
+        if f.exists():
+            chiave = f.read_text(encoding="utf-8").strip()
+    return chiave
+
+
+def cerca_pixabay(query, chiave_api, limite=6):
+    """Restituisce foto orizzontali da Pixabay per la query."""
+    parametri = {
+        "key": chiave_api,
+        "q": query,
+        "lang": "it",
+        "image_type": "photo",
+        "orientation": "horizontal",
+        "min_width": "1200",
+        "safesearch": "true",
+        "order": "popular",
+        "per_page": "20",
+    }
+    url = API_PIXABAY + "?" + urllib.parse.urlencode(parametri)
+    richiesta = urllib.request.Request(url, headers={"User-Agent": UA})
+    with apri_con_attesa(richiesta, timeout=30) as risposta:
+        dati = json.loads(risposta.read().decode("utf-8"))
+    candidati = []
+    for hit in dati.get("hits") or []:
+        url_foto = hit.get("largeImageURL") or hit.get("webformatURL")
+        if not url_foto:
+            continue
+        pid = str(hit.get("id", ""))
+        candidati.append({
+            "titolo": f"Pixabay {pid}",
+            "url": url_foto,
+            "credito": f"{hit.get('user') or 'autore Pixabay'} / Pixabay",
+        })
+        if len(candidati) >= limite:
+            break
+    return candidati
+
+
 def cerca(query, escludi=None, limite=12):
     """Restituisce candidati immagine (JPEG/PNG orizzontali) da Wikimedia Commons."""
     escludi = escludi or set()
@@ -60,7 +120,7 @@ def cerca(query, escludi=None, limite=12):
     }
     url = API + "?" + urllib.parse.urlencode(parametri)
     richiesta = urllib.request.Request(url, headers={"User-Agent": UA})
-    with urllib.request.urlopen(richiesta, timeout=30) as risposta:
+    with apri_con_attesa(richiesta, timeout=30) as risposta:
         dati = json.loads(risposta.read().decode("utf-8"))
     pagine = (dati.get("query") or {}).get("pages") or {}
     candidati = []
@@ -94,7 +154,7 @@ def cerca(query, escludi=None, limite=12):
 
 def scarica(url, destinazione):
     richiesta = urllib.request.Request(url, headers={"User-Agent": UA})
-    with urllib.request.urlopen(richiesta, timeout=60) as risposta:
+    with apri_con_attesa(richiesta, timeout=60) as risposta:
         dati = risposta.read()
     if len(dati) < 5000:
         raise ValueError("file troppo piccolo")
@@ -127,6 +187,8 @@ def prepara_foto(servizio, capitoli, cfg, build_dir, verbose=True):
             f"{luogo} stazione", f"{luogo} navigli", f"{luogo} notte",
         ]
     usate = set()
+    usate_pixabay = set()
+    chiave_px = chiave_pixabay()
     risultati = []
     for i, cap in enumerate(capitoli, 1):
         query = cap.get("foto") or []
@@ -163,8 +225,39 @@ def prepara_foto(servizio, capitoli, cfg, build_dir, verbose=True):
                 break
             if scelta:
                 break
-        if not scelta and verbose:
-            print(f"  foto cap {i}: nessuna foto trovata", flush=True)
+        if not scelta and chiave_px:
+            for q in query:
+                try:
+                    candidati = cerca_pixabay(q, chiave_px)
+                except Exception as e:
+                    if verbose:
+                        print(f"  foto cap {i}: errore Pixabay '{q}': {e}", flush=True)
+                    continue
+                for cand in candidati:
+                    if cand["titolo"] in usate_pixabay:
+                        continue
+                    destinazione = cartella / f"cap{i:02d}.jpg"
+                    try:
+                        scarica(cand["url"], destinazione)
+                    except Exception:
+                        continue
+                    usate_pixabay.add(cand["titolo"])
+                    scelta = {
+                        "capitolo": i,
+                        "titolo_capitolo": str(cap.get("titolo", "")),
+                        "file": str(destinazione),
+                        "foto": cand["titolo"],
+                        "credito": cand["credito"],
+                        "query": q,
+                    }
+                    if verbose:
+                        print(f"  foto cap {i}: ripiego Pixabay '{q}' -> {cand['titolo']}", flush=True)
+                    break
+                if scelta:
+                    break
+        if not scelta:
+            if verbose:
+                print(f"  foto cap {i}: nessuna foto trovata", flush=True)
         risultati.append(scelta)
 
     crediti = [r for r in risultati if r]
