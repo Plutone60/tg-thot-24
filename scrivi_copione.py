@@ -141,7 +141,7 @@ def chiama_llm(messaggi, cfg, modello):
     req.add_header("x-goog-api-key", chiave)
     req.add_header("Content-Type", "application/json")
     try:
-        with urllib.request.urlopen(req, timeout=120) as r:
+        with urllib.request.urlopen(req, timeout=90) as r:
             dati = json.loads(r.read().decode("utf-8"))
     except urllib.error.HTTPError as e:
         dettaglio = e.read().decode("utf-8", "replace")[:400]
@@ -337,24 +337,50 @@ def main():
     motivo_scarto = ""
     llm = cfg["llm"]
     modelli = [llm["model"]] + [m for m in llm.get("models_fallback", []) if m and m != llm["model"]]
-    tentativi = 5
+    tentativi = 14
+    MAX_ERRORI = 2
+    MAX_CORREZIONI = 2
+    messaggi_iniziali = list(messaggi)
+    indice_modello = 0
+    errori_modello = 0
+    correzioni_modello = 0
+
+    def ruota_modello():
+        nonlocal indice_modello, errori_modello, correzioni_modello, messaggi
+        if len(modelli) > 1:
+            indice_modello = (indice_modello + 1) % len(modelli)
+        errori_modello = 0
+        correzioni_modello = 0
+        messaggi = list(messaggi_iniziali)
+
+    def correggi(testo_utente, testo_modello):
+        nonlocal correzioni_modello
+        messaggi.append({"role": "assistant", "content": testo_modello})
+        messaggi.append({"role": "user", "content": testo_utente})
+        correzioni_modello += 1
+        if correzioni_modello >= MAX_CORREZIONI:
+            ruota_modello()
+
     for tentativo in range(1, tentativi + 1):
-        modello = modelli[(tentativo - 1) % len(modelli)]
+        modello = modelli[indice_modello % len(modelli)]
         print(f"Scrittura copione, tentativo {tentativo}/{tentativi} ({modello})...", flush=True)
         try:
             risposta = chiama_llm(messaggi, cfg, modello)
         except RuntimeError as e:
             ultimo_errore = str(e)
-            print(f"Errore temporaneo: {ultimo_errore}")
+            print(f"Errore temporaneo: {ultimo_errore}", flush=True)
+            errori_modello += 1
+            if errori_modello >= MAX_ERRORI:
+                ruota_modello()
             if tentativo < tentativi:
-                time.sleep(min(30, 5 * tentativo))
+                time.sleep(min(15, 3 * tentativo))
             continue
+        errori_modello = 0
         try:
             dati = estrai_json(risposta)
         except Exception as e:
-            print(f"Risposta non valida: {e}")
-            messaggi.append({"role": "assistant", "content": risposta})
-            messaggi.append({"role": "user", "content": f"Risposta non valida ({e}). Rispondi solo con il JSON."})
+            print(f"Risposta non valida: {e}", flush=True)
+            correggi(f"Risposta non valida ({e}). Rispondi solo con il JSON.", risposta)
             continue
         if isinstance(dati, dict) and dati.get("nessuno") is True:
             print("Nessuno spunto Flash TV confermato dalle notizie di oggi: non pubblico.")
@@ -362,9 +388,8 @@ def main():
         try:
             candidato = normalizza(dati, notizie)
         except Exception as e:
-            print(f"Risposta non valida: {e}")
-            messaggi.append({"role": "assistant", "content": risposta})
-            messaggi.append({"role": "user", "content": f"Risposta non valida ({e}). Rispondi solo con il JSON."})
+            print(f"Risposta non valida: {e}", flush=True)
+            correggi(f"Risposta non valida ({e}). Rispondi solo con il JSON.", risposta)
             continue
         spunto = spunto_scelto(dati, spunti)
         idx = dati.get("notizia") if isinstance(dati, dict) else None
@@ -386,13 +411,13 @@ def main():
                     f"(parole in comune: {parole})"
                 )
         if problema_spunto:
-            print(f"Spunto non valido: {problema_spunto}")
+            print(f"Spunto non valido: {problema_spunto}", flush=True)
             motivo_scarto = problema_spunto
-            messaggi.append({"role": "assistant", "content": risposta})
-            messaggi.append({"role": "user", "content": (
+            correggi(
                 f"Problema: {problema_spunto}. Scegli uno spunto Flash TV confermato da una NOTIZIA DI OGGI "
-                "e riscrivi il copione. Se nessuno spunto e' confermato rispondi solo {\"nessuno\": true}."
-            )})
+                "e riscrivi il copione. Se nessuno spunto e' confermato rispondi solo {\"nessuno\": true}.",
+                risposta,
+            )
             continue
         avvisi = controlli(candidato)
         doppione = argomento_doppione(candidato, gia_fatti) if not avvisi else None
@@ -402,17 +427,21 @@ def main():
             break
         if doppione:
             motivo_scarto = f"argomento gia' trattato: {doppione}"
-            print(f"Argomento già trattato: {doppione}")
-            messaggi.append({"role": "assistant", "content": risposta})
-            messaggi.append({"role": "user", "content": (
+            print(f"Argomento già trattato: {doppione}", flush=True)
+            correggi(
                 f"Hai scelto un argomento già trattato nel video '{doppione}'. "
-                "Scegli un'altra notizia dall'elenco e riscrivi il copione. Rispondi solo con il JSON."
-            )})
+                "Scegli un'altra notizia dall'elenco e riscrivi il copione. Rispondi solo con il JSON.",
+                risposta,
+            )
             continue
         motivo_scarto = "; ".join(avvisi)
-        print("Avvisi: " + motivo_scarto)
-        messaggi.append({"role": "assistant", "content": risposta})
-        messaggi.append({"role": "user", "content": "Correggi il copione: " + motivo_scarto + ". Rispondi solo con il JSON."})
+        print("Avvisi: " + motivo_scarto, flush=True)
+        correggi(
+            "Correggi il copione: " + motivo_scarto
+            + ". Porta i capitoli indicati tra 70 e 95 parole, usa solo fatti presenti nelle NOTIZIE DI OGGI "
+            "e non inventare nomi, numeri o date. Rispondi solo con il JSON.",
+            risposta,
+        )
 
     if not servizio:
         messaggio = "Nessun copione valido in questo giro: non pubblico."
