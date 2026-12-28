@@ -81,6 +81,34 @@
     {
       "nome": "BBC World",
       "url": "https://feeds.bbci.co.uk/news/world/rss.xml"
+    },
+    {
+      "nome": "ANSA Tutte",
+      "url": "https://www.ansa.it/sito/ansait_rss.xml"
+    },
+    {
+      "nome": "ANSA Top News",
+      "url": "https://www.ansa.it/sito/notizie/topnews/topnews_rss.xml"
+    },
+    {
+      "nome": "Sky TG24 Cronaca",
+      "url": "https://tg24.sky.it/rss/tg24_cronaca.xml"
+    },
+    {
+      "nome": "Adnkronos",
+      "url": "https://www.adnkronos.com/rss.xml"
+    },
+    {
+      "nome": "Il Messaggero",
+      "url": "https://www.ilmessaggero.it/rss/home.xml"
+    },
+    {
+      "nome": "Open",
+      "url": "https://www.open.online/feed/"
+    },
+    {
+      "nome": "Dire",
+      "url": "https://www.dire.it/feed/"
     }
   ],
   "spunti": [

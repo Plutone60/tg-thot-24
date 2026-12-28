@@ -91,14 +91,14 @@ def stato_pubblicazione(cfg):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--max", type=int, default=30)
+    ap.add_argument("--max", type=int, default=80)
     ap.add_argument("--config", default=str(BASE / "config.json"))
     args = ap.parse_args()
 
     cfg = json.loads(Path(args.config).read_text(encoding="utf-8"))
     socket.setdefaulttimeout(20)
     viste = set()
-    notizie = []
+    per_feed = []
     for feed in cfg["feed"]:
         try:
             dati = feedparser.parse(feed["url"])
@@ -108,6 +108,7 @@ def main():
         if dati.bozo and not dati.entries:
             print(f"[{feed['nome']}] feed non leggibile: {getattr(dati, 'bozo_exception', '')}", file=sys.stderr)
             continue
+        voci_feed = []
         for voce in dati.entries[:15]:
             titolo = pulisci(voce.get("title", ""))
             if not titolo:
@@ -116,15 +117,30 @@ def main():
             if k in viste:
                 continue
             viste.add(k)
-            notizie.append({
+            voci_feed.append({
                 "fonte": feed["nome"],
                 "titolo": titolo,
                 "sommario": pulisci(voce.get("summary", ""))[:400],
                 "link": voce.get("link", ""),
                 "data": voce.get("published", ""),
             })
+        if voci_feed:
+            per_feed.append(voci_feed)
 
-    notizie = notizie[: args.max]
+    # Un giro alla volta da ogni feed, cosi' tutte le fonti entrano nell'elenco.
+    notizie = []
+    posizione = 0
+    while len(notizie) < args.max:
+        aggiunta = False
+        for voci_feed in per_feed:
+            if posizione < len(voci_feed):
+                notizie.append(voci_feed[posizione])
+                aggiunta = True
+                if len(notizie) >= args.max:
+                    break
+        if not aggiunta:
+            break
+        posizione += 1
     (BASE / "notizie.json").write_text(json.dumps(notizie, ensure_ascii=False, indent=2), encoding="utf-8")
 
     print(f"Notizie trovate: {len(notizie)}\n")

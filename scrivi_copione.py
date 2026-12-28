@@ -180,6 +180,9 @@ def titoli_pubblicati():
 
 PAROLE_VUOTE = {
     "della", "delle", "degli", "nella", "nelle", "sulla", "sulle", "dallo", "dagli",
+    "nell", "nello", "dall", "dalla", "dalle", "sull", "sullo", "alla", "alle", "allo",
+    "agli", "nel", "del", "dal", "sul", "col", "con", "per", "tra", "fra", "dei",
+    "questo", "questa", "questi", "queste", "quello", "quella", "quelli", "quelle",
     "questo", "questa", "questi", "queste", "nuovo", "nuova", "nuovi", "nuove",
     "ancora", "dopo", "oggi", "anche", "come", "sono", "viene", "vengono", "hanno",
     "essere", "stato", "stata", "senza", "perché", "perche", "tutto", "tutta",
@@ -195,6 +198,7 @@ PAROLE_GENERICHE = {
     "grande", "arriva", "arrivato", "nuovo", "nuova", "forse", "ancora",
     "italia", "italiano", "italiana", "italiani", "noto", "nota", "persona",
     "persone", "giorno", "notte", "strada", "strade", "mondo",
+    "tragedia", "tragedie", "giovane", "giovani",
 }
 
 
@@ -300,7 +304,7 @@ def main():
 
     elenco = "\n".join(
         f"{i}. [{n.get('fonte', '')}] {n.get('titolo', '')} - {str(n.get('sommario', ''))[:220]}"
-        for i, n in enumerate(notizie[:25], 1)
+        for i, n in enumerate(notizie[:60], 1)
     )
     gia_fatti = titoli_pubblicati()
     blocco_gia = ""
