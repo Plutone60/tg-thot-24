@@ -109,6 +109,118 @@
     {
       "nome": "Dire",
       "url": "https://www.dire.it/feed/"
+    },
+    {
+      "nome": "Repubblica Cronaca",
+      "url": "https://www.repubblica.it/rss/cronaca/rss2.0.xml"
+    },
+    {
+      "nome": "RaiNews Cronaca",
+      "url": "https://www.rainews.it/rss/cronaca"
+    },
+    {
+      "nome": "TGcom24 Cronaca",
+      "url": "https://www.tgcom24.mediaset.it/rss/cronaca.xml"
+    },
+    {
+      "nome": "Il Fatto Quotidiano",
+      "url": "https://www.ilfattoquotidiano.it/feed/"
+    },
+    {
+      "nome": "Quotidiano.net",
+      "url": "https://www.quotidiano.net/rss"
+    },
+    {
+      "nome": "AGI",
+      "url": "https://www.agi.it/rss.xml"
+    },
+    {
+      "nome": "La Nazione",
+      "url": "https://www.lanazione.it/rss"
+    },
+    {
+      "nome": "Il Resto del Carlino",
+      "url": "https://www.ilrestodelcarlino.it/rss"
+    },
+    {
+      "nome": "Il Giorno",
+      "url": "https://www.ilgiorno.it/rss"
+    },
+    {
+      "nome": "LeccePrima",
+      "url": "https://www.leccenews24.it/rss"
+    },
+    {
+      "nome": "ANSA Lombardia",
+      "url": "https://www.ansa.it/lombardia/notizie/lombardia_rss.xml"
+    },
+    {
+      "nome": "ANSA Campania",
+      "url": "https://www.ansa.it/campania/notizie/campania_rss.xml"
+    },
+    {
+      "nome": "ANSA Piemonte",
+      "url": "https://www.ansa.it/piemonte/notizie/piemonte_rss.xml"
+    },
+    {
+      "nome": "ANSA Veneto",
+      "url": "https://www.ansa.it/veneto/notizie/veneto_rss.xml"
+    },
+    {
+      "nome": "ANSA Toscana",
+      "url": "https://www.ansa.it/toscana/notizie/toscana_rss.xml"
+    },
+    {
+      "nome": "ANSA Lazio",
+      "url": "https://www.ansa.it/lazio/notizie/lazio_rss.xml"
+    },
+    {
+      "nome": "ANSA Sicilia",
+      "url": "https://www.ansa.it/sicilia/notizie/sicilia_rss.xml"
+    },
+    {
+      "nome": "ANSA Emilia-Romagna",
+      "url": "https://www.ansa.it/emiliaromagna/notizie/emiliaromagna_rss.xml"
+    },
+    {
+      "nome": "ANSA Puglia",
+      "url": "https://www.ansa.it/puglia/notizie/puglia_rss.xml"
+    },
+    {
+      "nome": "ANSA Liguria",
+      "url": "https://www.ansa.it/liguria/notizie/liguria_rss.xml"
+    },
+    {
+      "nome": "ANSA Calabria",
+      "url": "https://www.ansa.it/calabria/notizie/calabria_rss.xml"
+    },
+    {
+      "nome": "ANSA Sardegna",
+      "url": "https://www.ansa.it/sardegna/notizie/sardegna_rss.xml"
+    },
+    {
+      "nome": "ANSA Abruzzo",
+      "url": "https://www.ansa.it/abruzzo/notizie/abruzzo_rss.xml"
+    },
+    {
+      "nome": "ANSA Marche",
+      "url": "https://www.ansa.it/marche/notizie/marche_rss.xml"
+    },
+    {
+      "nome": "ANSA Umbria",
+      "url": "https://www.ansa.it/umbria/notizie/umbria_rss.xml"
+    },
+    {
+      "nome": "ANSA Basilicata",
+      "url": "https://www.ansa.it/basilicata/notizie/basilicata_rss.xml"
+    },
+    {
+      "nome": "ANSA Molise",
+      "url": "https://www.ansa.it/molise/notizie/molise_rss.xml"
+    },
+    {
+      "nome": "ANSA Valle d'Aosta",
+      "url": "https://www.ansa.it/valledaosta/notizie/valledaosta_rss.xml"
     }
   ],
   "spunti": [

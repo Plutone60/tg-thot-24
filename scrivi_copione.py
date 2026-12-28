@@ -199,6 +199,9 @@ PAROLE_GENERICHE = {
     "italia", "italiano", "italiana", "italiani", "noto", "nota", "persona",
     "persone", "giorno", "notte", "strada", "strade", "mondo",
     "tragedia", "tragedie", "giovane", "giovani",
+    "muore", "muoiono", "incidente", "incidenti", "auto", "contro", "controllo",
+    "controlli", "controllori", "calci", "calcio", "preso", "presi", "presa", "prese",
+    "aveva", "avevano", "ferito", "feriti", "ferita", "grave", "gravi",
 }
 
 
