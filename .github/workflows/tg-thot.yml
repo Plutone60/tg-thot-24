@@ -25,6 +25,10 @@ on:
         description: "Prova solo la generazione immagini Nano Banana (non fa il TG)"
         type: boolean
         default: false
+      verifica_token:
+        description: "Controlla solo il token YouTube (non fa il TG)"
+        type: boolean
+        default: false
 
 concurrency:
   group: tg-thot
@@ -63,8 +67,15 @@ jobs:
           path: build/immagini_ai_prova.png
           if-no-files-found: warning
 
+      - name: Verifica token YouTube
+        if: ${{ inputs.verifica_token }}
+        env:
+          YOUTUBE_CLIENT_SECRET_JSON: ${{ secrets.YOUTUBE_CLIENT_SECRET_JSON }}
+          YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
+        run: python verifica_youtube.py
+
       - name: Ciclo completo TG Thot 24
-        if: ${{ !inputs.prova_immagini }}
+        if: ${{ !inputs.prova_immagini && !inputs.verifica_token }}
         env:
           AZURE_SPEECH_KEY: ${{ secrets.AZURE_SPEECH_KEY }}
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
