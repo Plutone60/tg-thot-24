@@ -110,7 +110,7 @@ def ciclo(args):
     else:
         codice = esegui("scrivi_copione.py", codici_ok=(0, 3))
         if codice == 3:
-            print("\nGiro saltato: nessuno spunto Flash TV confermato dalle notizie di oggi. Nessuna pubblicazione.")
+            print("\nGiro saltato: nessuna notizia adatta oggi. Nessuna pubblicazione.")
             return
     esegui("voce.py")
     esegui("controlla_pause.py")

@@ -84,8 +84,7 @@ Per togliere l'attivita': `powershell -ExecutionPolicy Bypass -File .\installa_a
 
 ## Passi separati
 
-1. `python scan_news.py` — feed RSS, `notizie.json`, `spunti.json` (titoli di altri canali
-   TV come FlashTV, usati solo come idea di argomento), stato pubblicazione.
+1. `python scan_news.py` — feed RSS, `notizie.json`, stato pubblicazione.
 2. `python scrivi_copione.py` — l'AI sceglie una notizia e scrive 4 capitoli (70-95 parole).
    Oppure `python fai_servizio.py --testo testo.txt`.
 3. `python voce.py` — `audio/seg01.wav`... e `audio/servizio.wav`.
@@ -98,8 +97,7 @@ Per togliere l'attivita': `powershell -ExecutionPolicy Bypass -File .\installa_a
 
 `config.json`: voce, velocita', tono, pausa, risoluzione, fps, codificatore
 (`libx264`; su PC con NVIDIA si puo' mettere `h264_nvenc`), durata scheda ISCRIVITI,
-intervallo anti-saturazione, modello Gemini (`llm`), feed RSS, tag YouTube, spunti (`spunti`,
-canali come FlashTV: solo idee di argomento, verificate con le notizie RSS).
+intervallo anti-saturazione, modello Gemini (`llm`), feed RSS, tag YouTube.
 
 ## Note
 
@@ -110,9 +108,8 @@ canali come FlashTV: solo idee di argomento, verificate con le notizie RSS).
   dell'articolo letto dalla voce: restano solo la testata, il credito, la fascia con titolo
   e sottotitolo del servizio e la barra notizie in basso, che scorre con caratteri grandi
   (34 px, altezza 64 px, testo in grassetto bianco).
-- Gli spunti (`spunti` in `config.json`) sono solo titoli di altri canali TV (FlashTV):
-  l'AI puo' prendere l'idea dell'argomento, ma i fatti devono venire solo dai feed RSS
-  (ANSA, RaiNews, TGcom24 e gli altri). Nessun video viene scaricato da YouTube.
+- Gli argomenti vengono solo dalle notizie dei nostri feed RSS (ANSA, RaiNews, TGcom24 e gli
+  altri). FlashTV non si usa piu'. Nessun video viene scaricato da YouTube.
 - I font sono in `font/` (DejaVu, licenza libera).
 - La riga FONTI del video e della descrizione usa la fonte della notizia scelta dall'AI
   (campo `fonte` in `servizio.json`). Se il copione e' scritto a mano, usa `fonti_testo` di `config.json`.

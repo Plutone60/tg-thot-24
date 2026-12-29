@@ -29,7 +29,7 @@ REGOLE = """Sei il caporedattore di TG Thot 24, telegiornale italiano breve per 
 Scrivi in italiano semplice e vivo, stile telegiornale, senza opinioni personali.
 
 REGOLE OBBLIGATORIE:
-1. UNA SOLA NOTIZIA per video, scelta SOLO tra gli SPUNTI FLASH TV (vedi regola 10).
+1. UNA SOLA NOTIZIA per video, scelta SOLO tra le NOTIZIE DI OGGI fornite (i nostri feed RSS).
    Preferisci i fatti con più interesse per il pubblico italiano: cronaca nera/giudiziaria di forte
    impatto, misure concrete (pensioni, bollette, tasse, sanità, lavoro, scioperi), meteo e allerte
    in Italia, grandi eventi sportivi, casi seguiti dal pubblico.
@@ -68,22 +68,15 @@ REGOLE OBBLIGATORIE:
    Indica anche "luogo": la città o zona della notizia (es. "Milano"). Le foto devono essere
    pertinenti o, se mancano foto specifiche, foto diverse della città del fatto.
 
-10. Gli argomenti vengono SOLO dagli SPUNTI FLASH TV: sono solo idee di un altro canale, non fonti.
-   Prendi l'argomento da uno spunto e cerca la notizia di oggi che lo conferma.
-   - Se uno spunto e' confermato dalle NOTIZIE DI OGGI, scrivi il copione su quella notizia.
-     I fatti, i numeri e le dichiarazioni devono venire SOLO dalle NOTIZIE DI OGGI.
-   - Se nessuno spunto e' confermato dalle NOTIZIE DI OGGI, NON scrivere il copione:
-     rispondi solo con {"nessuno": true}.
-   - Non scegliere una notizia che non conferma uno spunto Flash TV.
-   - Se lo spunto scelto riguarda un argomento gia' trattato nei video precedenti, scegli un altro spunto.
-   - Nel campo "spunto" metti il numero dello spunto Flash TV scelto.
-   - Il campo "notizia" deve essere sempre il numero di una NOTIZIA DI OGGI.
+10. Scegli UNA SOLA NOTIZIA dall'elenco NOTIZIE DI OGGI.
+   - I fatti, i numeri e le dichiarazioni devono venire SOLO dalle NOTIZIE DI OGGI.
+   - Non scegliere una notizia gia' trattata nei video precedenti.
+   - Nel campo "notizia" metti il numero della NOTIZIA DI OGGI scelta.
 
 Rispondi SOLO con un oggetto JSON valido, senza testo attorno.
-Se nessuno spunto e' confermato: {"nessuno": true}
+Se non c'e' nessuna notizia adatta: {"nessuno": true}
 Altrimenti:
-{"spunto": <numero dello spunto Flash TV>,
- "notizia": <numero della notizia scelta>,
+{"notizia": <numero della notizia scelta>,
  "titolo": "...",
  "sottotitolo": "...",
  "luogo": "...",
@@ -191,49 +184,6 @@ PAROLE_VUOTE = {
 }
 
 
-PAROLE_GENERICHE = {
-    "anno", "anni", "morto", "morti", "morta", "morte", "trovato", "trovata",
-    "casa", "case", "fare", "fatto", "avere", "altri", "altro", "altra",
-    "dopo", "prima", "solo", "oggi", "anche", "dove", "tutto", "tutta",
-    "grande", "arriva", "arrivato", "nuovo", "nuova", "forse", "ancora",
-    "italia", "italiano", "italiana", "italiani", "noto", "nota", "persona",
-    "persone", "giorno", "notte", "strada", "strade", "mondo",
-    "tragedia", "tragedie", "giovane", "giovani",
-    "muore", "muoiono", "incidente", "incidenti", "auto", "contro", "controllo",
-    "controlli", "controllori", "calci", "calcio", "preso", "presi", "presa", "prese",
-    "aveva", "avevano", "ferito", "feriti", "ferita", "grave", "gravi",
-}
-
-
-def radici(testo):
-    """Radici di 5 caratteri delle parole utili, per confrontare titoli scritti in modo diverso."""
-    t = unicodedata.normalize("NFKD", str(testo).lower())
-    t = "".join(c for c in t if not unicodedata.combining(c))
-    return {
-        w[:5]
-        for w in re.findall(r"[a-z0-9]+", t)
-        if len(w) >= 4 and w not in PAROLE_VUOTE and w not in PAROLE_GENERICHE
-    }
-
-
-def spunto_confermato(spunto, notizia):
-    """Radici in comune tra lo spunto Flash TV e la notizia; vero se sono almeno due."""
-    comuni = radici(spunto.get("titolo", "")) & radici(
-        str(notizia.get("titolo", "")) + " " + str(notizia.get("sommario", ""))
-    )
-    return comuni, len(comuni) >= 2
-
-
-def spunto_scelto(dati, spunti):
-    try:
-        indice = int(dati.get("spunto"))
-    except (TypeError, ValueError):
-        return None
-    if 1 <= indice <= len(spunti) and isinstance(spunti[indice - 1], dict):
-        return spunti[indice - 1]
-    return None
-
-
 def parole_chiave(testo):
     pulito = re.sub(r"[^a-zàèéìíòóùú0-9]+", " ", testo.lower())
     return {w for w in pulito.split() if len(w) >= 4 and w not in PAROLE_VUOTE}
@@ -316,30 +266,13 @@ def main():
             "\n\nARGOMENTI GIÀ TRATTATI IN VIDEO PRECEDENTI (non ripeterli, scegli un'altra notizia):\n"
             + "\n".join("- " + t for t in gia_fatti[-20:])
         )
-    spunti = []
-    spunti_file = BASE / "spunti.json"
-    if spunti_file.exists():
-        try:
-            spunti = json.loads(spunti_file.read_text(encoding="utf-8"))
-        except Exception:
-            spunti = []
-    spunti = [s for s in spunti if isinstance(s, dict) and s.get("titolo")][:25] if isinstance(spunti, list) else []
-    if not spunti:
-        print("Nessuno spunto Flash TV disponibile: non pubblico.")
-        raise SystemExit(3)
-    blocco_spunti = (
-        "\n\nSPUNTI DI ARGOMENTO DA FLASH TV (solo idee, non sono fonti; scegline uno confermato "
-        "dalle NOTIZIE DI OGGI, altrimenti rispondi {\"nessuno\": true}):\n"
-        + "\n".join(f"{i}. {s.get('titolo', '')}" for i, s in enumerate(spunti, 1))
-    )
     # Il prompt e la risposta devono restare JSON anche nei tentativi di correzione.
     messaggi = [
         {"role": "system", "content": REGOLE},
         {"role": "user", "content": (
-            "NOTIZIE DI OGGI:\n" + elenco + blocco_spunti + blocco_gia
-            + "\n\nScrivi il copione sullo spunto confermato. Metti in 'spunto' il numero dello spunto "
-            "Flash TV e in 'notizia' il numero della NOTIZIA DI OGGI che lo conferma. "
-            "Se nessuno spunto e' confermato rispondi solo {\"nessuno\": true}."
+            "NOTIZIE DI OGGI:\n" + elenco + blocco_gia
+            + "\n\nScegli la notizia piu' adatta e scrivi il copione. Metti in 'notizia' il numero "
+            "della NOTIZIA DI OGGI scelta. Se nessuna notizia va bene rispondi solo {\"nessuno\": true}."
         )},
     ]
 
@@ -394,7 +327,7 @@ def main():
             correggi(f"Risposta non valida ({e}). Rispondi solo con il JSON.", risposta)
             continue
         if isinstance(dati, dict) and dati.get("nessuno") is True:
-            print("Nessuno spunto Flash TV confermato dalle notizie di oggi: non pubblico.")
+            print("Nessuna notizia adatta oggi: non pubblico.")
             raise SystemExit(3)
         try:
             candidato = normalizza(dati, notizie)
@@ -402,46 +335,32 @@ def main():
             print(f"Risposta non valida: {e}", flush=True)
             correggi(f"Risposta non valida ({e}). Rispondi solo con il JSON.", risposta)
             continue
-        spunto = spunto_scelto(dati, spunti)
         idx = dati.get("notizia") if isinstance(dati, dict) else None
-        problema_spunto = ""
+        problema_notizia = ""
         try:
             idx = int(idx)
         except (TypeError, ValueError):
             idx = 0
-        if spunto is None:
-            problema_spunto = "manca il campo 'spunto' con il numero dello spunto Flash TV scelto"
-        elif not (1 <= idx <= len(notizie)):
-            problema_spunto = "il campo 'notizia' non indica una notizia di oggi"
-        else:
-            comuni, ok = spunto_confermato(spunto, notizie[idx - 1])
-            parole = ", ".join(sorted(comuni)) or "nessuna"
-            if not ok:
-                problema_spunto = (
-                    f"lo spunto {dati.get('spunto')} non e' confermato dalla notizia {idx} "
-                    f"(parole in comune: {parole})"
-                )
-            else:
-                print(
-                    f"Spunto confermato: '{str(spunto.get('titolo', ''))[:70]}' "
-                    f"con la notizia {idx} [{notizie[idx - 1].get('fonte', '')}] "
-                    f"(parole in comune: {parole})",
-                    flush=True,
-                )
-        if problema_spunto:
-            print(f"Spunto non valido: {problema_spunto}", flush=True)
-            motivo_scarto = problema_spunto
+        if not (1 <= idx <= len(notizie)):
+            problema_notizia = "il campo 'notizia' non indica una notizia di oggi"
+        if problema_notizia:
+            print(f"Notizia non valida: {problema_notizia}", flush=True)
+            motivo_scarto = problema_notizia
             correggi(
-                f"Problema: {problema_spunto}. Scegli uno spunto Flash TV confermato da una NOTIZIA DI OGGI "
-                "e riscrivi il copione. Se nessuno spunto e' confermato rispondi solo {\"nessuno\": true}.",
+                f"Problema: {problema_notizia}. Scegli una NOTIZIA DI OGGI dall'elenco "
+                "e riscrivi il copione. Rispondi solo con il JSON.",
                 risposta,
             )
             continue
+        print(
+            f"Notizia scelta: {idx} [{notizie[idx - 1].get('fonte', '')}] "
+            f"'{str(notizie[idx - 1].get('titolo', ''))[:70]}'",
+            flush=True,
+        )
         avvisi = controlli(candidato)
         doppione = argomento_doppione(candidato, gia_fatti) if not avvisi else None
         if not avvisi and not doppione:
             servizio = candidato
-            servizio["spunto"] = str(spunto.get("titolo", ""))
             break
         if doppione:
             motivo_scarto = f"argomento gia' trattato: {doppione}"
@@ -473,8 +392,6 @@ def main():
     print(f"Titolo: {servizio['titolo']} ({len(servizio['titolo'])} caratteri)")
     if servizio.get("fonte"):
         print(f"Fonte: {servizio['fonte']}")
-    if servizio.get("spunto"):
-        print(f"Spunto Flash TV: {servizio['spunto']}")
     for i, c in enumerate(servizio["capitoli"], 1):
         print(f"  {i}. {c['titolo']} ({len(c['testo'].split())} parole)")
     avvisi = controlli(servizio)
