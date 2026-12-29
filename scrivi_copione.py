@@ -202,13 +202,6 @@ PAROLE_GENERICHE = {
     "muore", "muoiono", "incidente", "incidenti", "auto", "contro", "controllo",
     "controlli", "controllori", "calci", "calcio", "preso", "presi", "presa", "prese",
     "aveva", "avevano", "ferito", "feriti", "ferita", "grave", "gravi",
-    "arrestato", "arrestata", "arrestati", "arrestate", "arresto", "fermato", "fermata",
-    "uccide", "ucciso", "uccisa", "uccisi", "uccise", "spara", "sparato", "sparata",
-    "trovato", "trovata", "trovati", "trovate", "indaga", "indagato", "indagata",
-    "denunciato", "denunciata", "condannato", "condannata", "processo", "tribunale",
-    "carabinieri", "polizia", "poliziotto", "soccorsi", "ambulanza", "ospedale",
-    "vigili", "fuoco", "statale", "provinciale", "comunale", "citta", "zona",
-    "giornata", "sera", "mattina", "pomeriggio", "minuti", "momenti",
 }
 
 
@@ -224,17 +217,11 @@ def radici(testo):
 
 
 def spunto_confermato(spunto, notizia):
-    """Radici in comune tra lo spunto Flash TV e la notizia.
-
-    Vero se sono almeno due e almeno una compare nei due titoli
-    (non solo nel sommario della notizia).
-    """
-    verifica_spunto = radici(spunto.get("titolo", ""))
-    verifica_titolo = radici(str(notizia.get("titolo", "")))
-    verifica_notizia = verifica_titolo | radici(str(notizia.get("sommario", "")))
-    comuni = verifica_spunto & verifica_notizia
-    comuni_titoli = verifica_spunto & verifica_titolo
-    return comuni, len(comuni) >= 2 and len(comuni_titoli) >= 1
+    """Radici in comune tra lo spunto Flash TV e la notizia; vero se sono almeno due."""
+    comuni = radici(spunto.get("titolo", "")) & radici(
+        str(notizia.get("titolo", "")) + " " + str(notizia.get("sommario", ""))
+    )
+    return comuni, len(comuni) >= 2
 
 
 def spunto_scelto(dati, spunti):
