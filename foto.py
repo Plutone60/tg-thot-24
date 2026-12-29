@@ -25,7 +25,7 @@ API_PIXABAY = "https://pixabay.com/api/"
 SCARTA = (
     "logo", "stemma", "coat of arms", "flag", "bandiera", "mappa", "map",
     "planimetria", "diagram", "grafico", "icon", "symbol", "simbolo",
-    "locator", "cartina", "banner", "stemm",
+    "locator", "cartina", "banner", "stemm", "centro storico",
 )
 
 
@@ -179,13 +179,7 @@ def prepara_foto(servizio, capitoli, cfg, build_dir, verbose=True):
     for vecchia in cartella.glob("cap*.jpg"):
         vecchia.unlink()
 
-    luogo = str(servizio.get("luogo", "") or "").strip()
-    generiche = []
-    if luogo:
-        generiche = [
-            f"{luogo} centro storico", f"{luogo} panorama", f"{luogo} duomo",
-            f"{luogo} stazione", f"{luogo} navigli", f"{luogo} notte",
-        ]
+    # Niente ripieghi generici tipo "<citta> centro storico": meglio nessuna foto che una foto fuori tema.
     usate = set()
     usate_pixabay = set()
     chiave_px = chiave_pixabay()
@@ -195,7 +189,6 @@ def prepara_foto(servizio, capitoli, cfg, build_dir, verbose=True):
         if isinstance(query, str):
             query = [q.strip() for q in query.split(",") if q.strip()]
         query = [str(q).strip() for q in query if str(q).strip()]
-        query += [q for q in generiche if q not in query]
 
         scelta = None
         for q in query:

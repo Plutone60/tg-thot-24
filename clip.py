@@ -6,10 +6,9 @@ oppure file pixabay_api_key.txt in questa cartella.
 Se la chiave manca, o un capitolo non trova un video, il capitolo resta senza
 clip e video.py usa la foto di foto.py.
 
-Le query vengono da servizio.json (campo "video" di ogni capitolo, poi campo
-"foto", poi il luogo). Una clip e' accettata solo se i suoi tag Pixabay
-contengono almeno una parola della query: meglio nessuna clip (si usa la foto)
-che una clip non pertinente. Licenza Pixabay: uso libero anche commerciale,
+Le query vengono da servizio.json (campo "video" di ogni capitolo). Una clip
+e' accettata solo se ha dei tag Pixabay e i tag contengono almeno una parola
+della query: meglio nessuna clip (si usa la foto) che una clip non pertinente. Licenza Pixabay: uso libero anche commerciale,
 senza obbligo di attribuzione (il credito e' comunque scritto nel video e nella
 descrizione).
 """
@@ -33,6 +32,8 @@ PAROLE_VUOTE = {
     "dallo", "dagli", "dello", "alla", "alle", "allo", "con", "per", "del",
     "dei", "dei", "sul", "sulla", "tra", "fra", "una", "uno", "gli", "che",
     "non", "piu", "più",
+    "centro", "storico", "citta", "città", "panorama", "notte", "giorno",
+    "strada", "strade", "video", "foto", "immagine", "immagini",
 }
 
 
@@ -79,30 +80,13 @@ def pertinenza(query, tags):
     return len(_radici(query) & _radici(tags))
 
 
-def query_capitolo(cap, luogo):
-    """Query di ricerca per il capitolo: prima quelle scritte dall'AI, poi dalle foto."""
+def query_capitolo(cap, luogo=None):
+    """Query di ricerca per il capitolo: solo quelle scritte dall'AI nel campo "video"."""
     q = []
     video = cap.get("video") or []
     if isinstance(video, str):
         video = [v.strip() for v in video.split(",") if v.strip()]
     q += [str(x).strip() for x in video if str(x).strip()]
-
-    luogo_parole = set(_parole(luogo))
-    foto = cap.get("foto") or []
-    if isinstance(foto, str):
-        foto = [x.strip() for x in foto.split(",") if x.strip()]
-    for f in foto:
-        f = str(f).strip()
-        if not f:
-            continue
-        parole = [w for w in _parole(f) if w not in luogo_parole]
-        if len(parole) >= 2:
-            q.append(" ".join(parole[:2]))
-        if parole:
-            q.append(parole[0])
-
-    if luogo:
-        q.append(luogo)
 
     visti, ordinate = set(), []
     for x in q:
@@ -156,8 +140,8 @@ def cerca(query, chiave_api, escludi=None, limite=20):
             continue
         tags = str(hit.get("tags") or "").strip()
         punteggio = pertinenza(query, tags)
-        # Una clip senza nessuna parola della query nei tag non e' pertinente.
-        if tags and punteggio < 1:
+        # Una clip senza tag utili (o senza nessuna parola della query nei tag) non e' pertinente.
+        if not tags or punteggio < 1:
             continue
         candidati.append({
             "id": vid,
