@@ -370,13 +370,7 @@ def main():
         if not avvisi and not doppione:
             servizio = candidato
             break
-        if (
-            not doppione
-            and avvisi
-            and all("parole. Intervallo" in a for a in avvisi)
-            and all(len(str(c.get("testo", "")).split()) >= 55 for c in candidato["capitoli"])
-            and parole_totali(candidato) >= 240
-        ):
+        if not doppione and avvisi and all("parole. Intervallo" in a for a in avvisi):
             # Copione con solo la lunghezza dei capitoli fuori misura: buon ripiego se non arriva di meglio.
             if ripiego is None or parole_totali(candidato) > parole_totali(ripiego):
                 ripiego = candidato
