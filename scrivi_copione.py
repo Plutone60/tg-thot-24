@@ -41,7 +41,9 @@ REGOLE OBBLIGATORIE:
    "il compagno"). Per indagati e imputati usa sempre "secondo gli inquirenti", "indagini in corso",
    "presunzione di innocenza".
 4. Linguaggio sobrio: niente dettagli cruenti, niente sensazionalismo.
-5. Struttura: 4 capitoli con titoli brevi (2-4 parole). Ogni capitolo ha 70-95 parole.
+5. Struttura: 4 capitoli con titoli brevi (2-4 parole). Ogni capitolo DEVE avere 70-95 parole:
+   scrivi almeno 75 parole per capitolo e contale prima di rispondere. Un capitolo piu' corto
+   di 70 parole e' un errore. Se un capitolo e' corto, aggiungi altri dettagli dalla notizia.
    Il primo capitolo apre con una frase breve e incisiva (8-12 parole).
    FRASI CORTI: massimo 12-14 parole per frase, una sola idea per frase. Usa il punto
    per dividere le idee, non lunghe catene con virgole. Evita le frasi lunghe: la voce
@@ -81,6 +83,10 @@ Altrimenti:
  "sottotitolo": "...",
  "luogo": "...",
  "capitoli": [{"titolo": "...", "testo": "...", "foto": ["...", "..."], "video": ["...", "..."]}, ...]}"""
+
+
+def parole_totali(servizio):
+    return sum(len(str(c.get("testo", "")).split()) for c in servizio.get("capitoli", []))
 
 
 def chiave_api(cfg):
@@ -281,13 +287,15 @@ def main():
     motivo_scarto = ""
     llm = cfg["llm"]
     modelli = [llm["model"]] + [m for m in llm.get("models_fallback", []) if m and m != llm["model"]]
-    tentativi = 14
-    MAX_ERRORI = 2
+    tentativi = 20
+    MAX_ERRORI = 1
     MAX_CORREZIONI = 2
     messaggi_iniziali = list(messaggi)
     indice_modello = 0
     errori_modello = 0
     correzioni_modello = 0
+    ripiego = None
+    avvisi_ripiego = []
 
     def ruota_modello():
         nonlocal indice_modello, errori_modello, correzioni_modello, messaggi
@@ -358,10 +366,15 @@ def main():
             flush=True,
         )
         avvisi = controlli(candidato)
-        doppione = argomento_doppione(candidato, gia_fatti) if not avvisi else None
+        doppione = argomento_doppione(candidato, gia_fatti)
         if not avvisi and not doppione:
             servizio = candidato
             break
+        if not doppione and avvisi and all("parole. Intervallo" in a for a in avvisi):
+            # Copione con solo la lunghezza dei capitoli fuori misura: buon ripiego se non arriva di meglio.
+            if ripiego is None or parole_totali(candidato) > parole_totali(ripiego):
+                ripiego = candidato
+                avvisi_ripiego = avvisi
         if doppione:
             motivo_scarto = f"argomento gia' trattato: {doppione}"
             print(f"Argomento già trattato: {doppione}", flush=True)
@@ -380,13 +393,21 @@ def main():
             risposta,
         )
 
+    if not servizio and ripiego is not None:
+        servizio = ripiego
+        print(
+            "Nessun copione perfetto: uso il migliore trovato "
+            f"({parole_totali(servizio)} parole totali, avvisi: " + "; ".join(avvisi_ripiego) + ").",
+            flush=True,
+        )
     if not servizio:
         messaggio = "Nessun copione valido in questo giro: non pubblico."
         if motivo_scarto:
             messaggio += f" Ultimo problema: {motivo_scarto}."
         if ultimo_errore:
             messaggio += f" Ultimo errore: {ultimo_errore}"
-        raise SystemExit(messaggio)
+        print(messaggio)
+        raise SystemExit(3)
 
     (BASE / "servizio.json").write_text(json.dumps(servizio, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"Titolo: {servizio['titolo']} ({len(servizio['titolo'])} caratteri)")
