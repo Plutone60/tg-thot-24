@@ -158,4 +158,46 @@
     <phoneme>monitoˈrare</phoneme>
   </lexeme>
 
+  <!-- nomi spagnoli della cronaca: Jordy Alcivar, Heilyn Martinez, Manabí -->
+  <lexeme>
+    <grapheme>jordy</grapheme>
+    <phoneme>ˈdʒordi</phoneme>
+  </lexeme>
+  <lexeme>
+    <grapheme>Jordy</grapheme>
+    <phoneme>ˈdʒordi</phoneme>
+  </lexeme>
+  <lexeme>
+    <grapheme>alcivar</grapheme>
+    <phoneme>alsiˈvar</phoneme>
+  </lexeme>
+  <lexeme>
+    <grapheme>Alcivar</grapheme>
+    <phoneme>alsiˈvar</phoneme>
+  </lexeme>
+  <lexeme>
+    <grapheme>heilyn</grapheme>
+    <phoneme>ˈeilin</phoneme>
+  </lexeme>
+  <lexeme>
+    <grapheme>Heilyn</grapheme>
+    <phoneme>ˈeilin</phoneme>
+  </lexeme>
+  <lexeme>
+    <grapheme>martinez</grapheme>
+    <phoneme>marˈtines</phoneme>
+  </lexeme>
+  <lexeme>
+    <grapheme>Martinez</grapheme>
+    <phoneme>marˈtines</phoneme>
+  </lexeme>
+  <lexeme>
+    <grapheme>manabí</grapheme>
+    <phoneme>manaˈbi</phoneme>
+  </lexeme>
+  <lexeme>
+    <grapheme>Manabí</grapheme>
+    <phoneme>manaˈbi</phoneme>
+  </lexeme>
+
 </lexicon>

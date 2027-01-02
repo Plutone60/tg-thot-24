@@ -190,6 +190,12 @@ PRONUNCE = [
     (r"\b()(monitora)\b", "moniˈtɔra"),
     (r"\b()(monitoro)\b", "moniˈtɔro"),
     (r"\b()(monitorare)\b", "monitoˈrare"),
+    # nomi spagnoli della cronaca (Jordy Alcivar, Heilyn Martinez, Manabí)
+    (r"\b()(Jordy)\b", "ˈdʒordi"),
+    (r"\b()(Alcivar)\b", "alsiˈvar"),
+    (r"\b()(Heilyn)\b", "ˈeilin"),
+    (r"\b()(Martinez)\b", "marˈtines"),
+    (r"\b()(Manabí)\b", "manaˈbi"),
 ]
 # La sigla del canale si legge "Ti Gi Tot ventiquattro".
 MARCHIO = re.compile(r"\bTG\s+Thot(?:\s+24|\s+ventiquattro)?\b", re.I)
