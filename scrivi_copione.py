@@ -63,15 +63,18 @@ REGOLE OBBLIGATORIE:
    sigarette", "banconote euro", "aula di tribunale", "Palazzo di Giustizia Milano").
    Mai monumenti, piazze, duomi, "centro storico", panorami o il solo nome di una citta':
    sono fuori tema e non si usano.
-   Indica anche "video": 1-2 espressioni brevi (2-3 parole, anche in inglese semplice) per
-   cercare una clip di repertorio su Pixabay che mostri il soggetto raccontato nel capitolo
-   (es. "tabaccheria", "sigarette", "cigarette pack", "tobacco shop", "ambulanza in strada",
-   "fuochi d'artificio", "aula di tribunale", "auto della polizia", "bollette luce"). Usa la
-   parola specifica del soggetto della notizia: non fermarti a parole vaghe come "euro banconote",
-   "soldi" o "notizie" se la notizia parla di altro. Non usare parole generiche da sole
-   (es. "esplosione", "strada", "notizie", "italia") e non proporre cibo, cucina o scene senza
-   rapporto con la notizia. Meglio nessuna clip che una clip fuori tema: in quel caso il video
-   usa la foto del capitolo.
+   Indica anche "video": 1 espressione breve (1-2 parole, meglio in italiano, oppure in inglese
+   semplice) per cercare una clip di repertorio su Pixabay che mostri ESATTAMENTE il soggetto
+   del capitolo: un oggetto, un animale, un veicolo o una scena di cronaca precisa
+   (es. "tabaccheria", "sigarette", "cigarette pack", "banconote", "ambulanza",
+   "auto della polizia", "aula di tribunale", "casello autostradale", "fuochi d'artificio",
+   "bollette luce", "aereo elettrico"). Usa solo la parola specifica del soggetto della notizia.
+   Sono VIETATE le parole generiche e le scene di vita quotidiana: citta', city, strada, street,
+   traffico, traffic, highway, autostrada, rotatoria, notizie, news, studio, telegiornale,
+   giornalista, innovazione, tecnologia, computer, dati, sicurezza, persone, mare, spiaggia,
+   cielo, natura, drone. Se il capitolo non ha un soggetto concreto da mostrare, lascia "video"
+   vuoto: in quel caso il video usa la foto del capitolo. Meglio nessuna clip che una clip
+   fuori tema.
    Indica anche "luogo": solo se la notizia dice davvero la citta' o la zona del fatto
    (es. "Milano"). Se la notizia non lo dice, lascia "luogo" vuoto: non usare la citta' del
    giornale che ha pubblicato l'articolo.

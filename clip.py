@@ -7,8 +7,10 @@ Se la chiave manca, o un capitolo non trova un video, il capitolo resta senza
 clip e video.py usa la foto di foto.py.
 
 Le query vengono da servizio.json (campo "video" di ogni capitolo). Una clip
-e' accettata solo se ha dei tag Pixabay e i tag contengono almeno una parola
-della query: meglio nessuna clip (si usa la foto) che una clip non pertinente. Licenza Pixabay: uso libero anche commerciale,
+e' accettata solo se ha dei tag Pixabay e i tag contengono TUTTE le parole utili
+della query; le parole generiche (citta', strada, traffico, notizie, studio,
+mare...) non contano. Meglio nessuna clip (si usa la foto) che una clip non
+pertinente. Licenza Pixabay: uso libero anche commerciale,
 senza obbligo di attribuzione (il credito e' comunque scritto nel video e nella
 descrizione).
 """
@@ -34,6 +36,22 @@ PAROLE_VUOTE = {
     "non", "piu", "più",
     "centro", "storico", "citta", "città", "panorama", "notte", "giorno",
     "strada", "strade", "video", "foto", "immagine", "immagini",
+}
+
+# Parole generiche o scene di vita quotidiana: da sole non rendono pertinente una clip.
+# Una query fatta solo di queste parole viene scartata (meglio la foto del capitolo).
+PAROLE_GENERICHE = {
+    "city", "street", "streets", "road", "roads", "highway", "traffic",
+    "news", "studio", "broadcast", "television", "televisione", "telegiornale",
+    "giornale", "giornalista", "giornalisti", "notizia", "notizie",
+    "innovazione", "innovation", "technology", "tecnologia", "tecnologie",
+    "digital", "digitale", "artificial", "intelligence", "intelligenza",
+    "data", "dati", "security", "sicurezza", "internet", "computer",
+    "office", "ufficio", "people", "persone", "gente", "business", "azienda",
+    "background", "sfondo", "footage", "stock", "clip", "slow", "motion",
+    "aerial", "drone", "nature", "natura", "mare", "sea", "ocean", "beach",
+    "spiaggia", "cielo", "sky", "albero", "alberi", "tree", "trees", "auto",
+    "citta", "strada", "traffico", "stradale", "notizie", "tv",
 }
 
 
@@ -64,20 +82,21 @@ def _parole(testo):
     ]
 
 
-def _radici(testo):
+def _radici_utili(testo, scarta_generiche=False):
     """Radici di 5 caratteri delle parole utili, per confrontare query e tag."""
     t = unicodedata.normalize("NFKD", str(testo or "").lower())
     t = "".join(c for c in t if not unicodedata.combining(c))
+    vietate = PAROLE_VUOTE | PAROLE_GENERICHE if scarta_generiche else PAROLE_VUOTE
     return {
         w[:5]
         for w in re.findall(r"[a-z0-9]+", t)
-        if len(w) >= 4 and w not in PAROLE_VUOTE
+        if len(w) >= 4 and w not in vietate
     }
 
 
 def pertinenza(query, tags):
     """Quante radici della query compaiono nei tag Pixabay della clip."""
-    return len(_radici(query) & _radici(tags))
+    return len(_radici_utili(query, scarta_generiche=True) & _radici_utili(tags))
 
 
 def query_capitolo(cap, luogo=None):
@@ -116,6 +135,10 @@ def cerca(query, chiave_api, escludi=None, limite=20):
     with urllib.request.urlopen(richiesta, timeout=30) as risposta:
         dati = json.loads(risposta.read().decode("utf-8"))
     candidati = []
+    radici_query = _radici_utili(query, scarta_generiche=True)
+    if not radici_query:
+        # Query fatta solo di parole generiche: nessuna clip, si usa la foto.
+        return []
     for hit in dati.get("hits") or []:
         vid = str(hit.get("id", ""))
         if not vid or vid in escludi:
@@ -139,9 +162,13 @@ def cerca(query, chiave_api, escludi=None, limite=20):
         if not scelto:
             continue
         tags = str(hit.get("tags") or "").strip()
-        punteggio = pertinenza(query, tags)
-        # Una clip senza tag utili (o senza nessuna parola della query nei tag) non e' pertinente.
-        if not tags or punteggio < 1:
+        radici_tag = _radici_utili(tags)
+        punteggio = len(radici_query & radici_tag)
+        if not tags or not radici_tag:
+            continue
+        # La clip e' pertinente solo se i tag contengono TUTTE le parole utili della query.
+        # Basta una parola sola nei tag? No: una clip "generica" che ne azzecca una va scartata.
+        if punteggio < len(radici_query):
             continue
         candidati.append({
             "id": vid,
