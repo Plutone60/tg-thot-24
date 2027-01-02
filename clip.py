@@ -25,6 +25,8 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+import media_storico
+
 BASE = Path(__file__).resolve().parent
 UA = "TGThot24/1.0 (canale YouTube Le verita di Thot; uso editoriale)"
 API = "https://pixabay.com/api/videos/"
@@ -230,7 +232,8 @@ def prepara_video(servizio, capitoli, cfg, build_dir, verbose=True):
         return []
 
     luogo = str(servizio.get("luogo", "") or "").strip()
-    usati = set()
+    # Non riusare clip di video precedenti (stessa clip in due TG diversi).
+    usati = set(media_storico.carica("video"))
     risultati = []
     for i, cap in enumerate(capitoli, 1):
         scelta = None
@@ -258,6 +261,7 @@ def prepara_video(servizio, capitoli, cfg, build_dir, verbose=True):
                     "capitolo": i,
                     "titolo_capitolo": str(cap.get("titolo", "")),
                     "file": str(destinazione),
+                    "id": cand["id"],
                     "titolo": cand["titolo"],
                     "credito": cand["credito"],
                     "query": q,
@@ -272,6 +276,8 @@ def prepara_video(servizio, capitoli, cfg, build_dir, verbose=True):
         risultati.append(scelta)
 
     crediti = [r for r in risultati if r]
+    if crediti:
+        media_storico.aggiungi("video", [r.get("id") for r in crediti])
     crediti_file.write_text(json.dumps(crediti, ensure_ascii=False, indent=2), encoding="utf-8")
     return risultati
 

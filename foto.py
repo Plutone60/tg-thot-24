@@ -17,6 +17,8 @@ from pathlib import Path
 
 from PIL import Image, ImageOps
 
+import media_storico
+
 BASE = Path(__file__).resolve().parent
 UA = "TGThot24/1.0 (canale YouTube Le verita di Thot; uso editoriale)"
 API = "https://commons.wikimedia.org/w/api.php"
@@ -180,6 +182,7 @@ def prepara_foto(servizio, capitoli, cfg, build_dir, verbose=True):
         vecchia.unlink()
 
     # Niente ripieghi generici tipo "<citta> centro storico": meglio nessuna foto che una foto fuori tema.
+    storico_foto = set(media_storico.carica("foto"))
     usate = set()
     usate_pixabay = set()
     chiave_px = chiave_pixabay()
@@ -193,7 +196,7 @@ def prepara_foto(servizio, capitoli, cfg, build_dir, verbose=True):
         scelta = None
         for q in query:
             try:
-                candidati = cerca(q, escludi=usate)
+                candidati = cerca(q, escludi=usate | storico_foto)
             except Exception as e:
                 if verbose:
                     print(f"  foto cap {i}: errore ricerca '{q}': {e}", flush=True)
@@ -227,7 +230,7 @@ def prepara_foto(servizio, capitoli, cfg, build_dir, verbose=True):
                         print(f"  foto cap {i}: errore Pixabay '{q}': {e}", flush=True)
                     continue
                 for cand in candidati:
-                    if cand["titolo"] in usate_pixabay:
+                    if cand["titolo"] in usate_pixabay or cand["titolo"] in storico_foto:
                         continue
                     destinazione = cartella / f"cap{i:02d}.jpg"
                     try:
@@ -254,6 +257,8 @@ def prepara_foto(servizio, capitoli, cfg, build_dir, verbose=True):
         risultati.append(scelta)
 
     crediti = [r for r in risultati if r]
+    if crediti:
+        media_storico.aggiungi("foto", [r.get("foto") for r in crediti])
     (cartella / "crediti.json").write_text(
         json.dumps(crediti, ensure_ascii=False, indent=2), encoding="utf-8"
     )
